@@ -1,0 +1,106 @@
+/* Animationen der Erfolge. Jede Medaille trägt .anim-<name>; abgespielt wird bei .spielt. */
+.medaille { position: relative; display: grid; place-items: center; }
+.medaille .icon { display: inline-block; line-height: 1; transform-origin: 50% 60%; }
+.medaille::before, .medaille::after { position: absolute; pointer-events: none; opacity: 0; font-size: .45em; }
+.spielt .icon { animation-duration: 1.6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+
+.spielt.anim-bauen .icon { animation-name: bauen; }
+@keyframes bauen { 0% { transform: translateY(-40%) scale(.6); opacity: 0 } 40% { transform: translateY(0) scale(1.1); opacity: 1 } 55% { transform: scale(.95, 1.05) } 70%,100% { transform: none } }
+
+.spielt.anim-glanz .icon { animation-name: glanz; }
+.spielt.anim-glanz::after { content: ''; inset: 8%; opacity: 1; border-radius: 50%; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); background-size: 250% 100%; animation: glanzStreif 1.6s infinite; }
+@keyframes glanz { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) rotate(-4deg) } }
+@keyframes glanzStreif { 0% { background-position: 150% 0 } 100% { background-position: -100% 0 } }
+
+.spielt.anim-wackeln .icon { animation-name: wackeln; }
+@keyframes wackeln { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-14deg) } 40% { transform: rotate(12deg) } 60% { transform: rotate(-8deg) } 80% { transform: rotate(5deg) } }
+
+.spielt.anim-blaettern .icon { animation-name: blaettern; }
+@keyframes blaettern { 0% { transform: perspective(200px) rotateY(0) } 50% { transform: perspective(200px) rotateY(180deg) } 100% { transform: perspective(200px) rotateY(360deg) } }
+
+.spielt.anim-puls .icon { animation-name: puls; animation-duration: 1s; }
+.spielt.anim-puls::after { content: ''; inset: 10%; border-radius: 50%; border: 3px solid var(--gold); animation: pulsRing 1s infinite; }
+@keyframes puls { 0%,100% { transform: scale(1) } 30% { transform: scale(1.22) } 60% { transform: scale(.96) } }
+@keyframes pulsRing { 0% { transform: scale(.7); opacity: .9 } 100% { transform: scale(1.35); opacity: 0 } }
+
+.spielt.anim-schweben .icon { animation-name: schweben; animation-duration: 2.2s; }
+@keyframes schweben { 0%,100% { transform: translateY(6%) } 50% { transform: translateY(-14%) rotate(4deg) } }
+
+.spielt.anim-achterbahn .icon { animation-name: achterbahn; animation-duration: 2s; }
+@keyframes achterbahn { 0% { transform: translate(-25%, 10%) rotate(-12deg) } 25% { transform: translate(0, -20%) rotate(10deg) } 50% { transform: translate(25%, 10%) rotate(-8deg) } 75% { transform: translate(0, 20%) rotate(14deg) } 100% { transform: translate(-25%, 10%) rotate(-12deg) } }
+
+.spielt.anim-aufsteigen .icon { animation-name: aufsteigen; animation-duration: 2s; }
+@keyframes aufsteigen { 0% { transform: translateY(40%) scale(.85); opacity: 0 } 50% { transform: translateY(-6%) scale(1.05); opacity: 1 } 70%,100% { transform: none; opacity: 1 } }
+
+.spielt.anim-stapeln .icon { animation-name: stapeln; }
+@keyframes stapeln { 0% { transform: translateY(-60%); opacity: 0 } 30% { transform: translateY(0); opacity: 1 } 40% { transform: scaleY(.85) } 50%,100% { transform: none } }
+
+.spielt.anim-flackern .icon { animation-name: flackern; animation-duration: .9s; }
+.spielt.anim-flackern::after { content: ''; inset: 15%; opacity: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,170,40,.55), transparent 70%); animation: glut .9s infinite alternate; }
+@keyframes flackern { 0%,100% { transform: scale(1) skewX(0) } 25% { transform: scale(1.06, .96) skewX(3deg) } 50% { transform: scale(.97, 1.07) skewX(-3deg) } 75% { transform: scale(1.04) skewX(2deg) } }
+@keyframes glut { from { transform: scale(.85); opacity: .5 } to { transform: scale(1.2); opacity: 1 } }
+
+.spielt.anim-stampfen .icon { animation-name: stampfen; animation-duration: 1.2s; }
+.spielt.anim-stampfen { animation: beben 1.2s infinite; }
+@keyframes stampfen { 0%,100% { transform: translateY(0) } 35% { transform: translateY(-28%) } 50% { transform: translateY(0) scale(1.1, .9) } 60% { transform: none } }
+@keyframes beben { 0%,48%,70%,100% { translate: 0 } 52% { translate: -3px 0 } 56% { translate: 3px 0 } 60% { translate: -2px 0 } 64% { translate: 2px 0 } }
+
+.spielt.anim-drehen .icon { animation-name: drehen; animation-timing-function: linear; animation-duration: 2.4s; }
+@keyframes drehen { to { transform: rotate(360deg) } }
+
+.spielt.anim-fliegen .icon { animation-name: fliegen; animation-duration: 2s; animation-timing-function: linear; }
+@keyframes fliegen { 0% { transform: translate(-90%, 30%) rotate(-10deg); opacity: 0 } 15% { opacity: 1 } 50% { transform: translate(0, -10%) rotate(0) } 85% { opacity: 1 } 100% { transform: translate(90%, -40%) rotate(10deg); opacity: 0 } }
+
+.spielt.anim-treffer .icon { animation-name: treffer; animation-duration: 1.3s; }
+.spielt.anim-treffer::after { content: '✦'; color: var(--gold); font-size: .5em; animation: funke 1.3s infinite; }
+@keyframes treffer { 0% { transform: scale(2.2); opacity: 0 } 35% { transform: scale(.9); opacity: 1 } 45% { transform: scale(1.06) } 55%,100% { transform: scale(1) } }
+@keyframes funke { 0%,30% { opacity: 0; transform: scale(.2) } 40% { opacity: 1; transform: scale(1.4) } 70%,100% { opacity: 0; transform: scale(2) } }
+
+.spielt.anim-rollen .icon { animation-name: rollen; animation-duration: 2.2s; }
+@keyframes rollen { 0% { transform: translateX(-70%) rotate(-6deg) } 50% { transform: translateX(70%) rotate(6deg) } 100% { transform: translateX(-70%) rotate(-6deg) } }
+
+.spielt.anim-fahren .icon { animation-name: fahren; animation-duration: 1.8s; animation-timing-function: cubic-bezier(.6,0,.4,1); }
+@keyframes fahren { 0% { transform: translateX(-110%); opacity: 0 } 20% { opacity: 1 } 45%,55% { transform: translateX(0) } 80% { opacity: 1 } 100% { transform: translateX(110%); opacity: 0 } }
+
+.spielt.anim-explodieren .icon { animation-name: explodieren; animation-duration: 1.4s; }
+.spielt.anim-explodieren::before { content: '✦ ✧ ✦'; color: #ffcf5a; letter-spacing: .4em; animation: funken 1.4s infinite; }
+.spielt.anim-explodieren::after { content: '✧ ✦ ✧'; color: #ff7b7b; letter-spacing: .4em; animation: funken 1.4s .2s infinite; }
+@keyframes explodieren { 0% { transform: scale(.3) } 30% { transform: scale(1.25) } 50%,100% { transform: scale(1) } }
+@keyframes funken { 0% { opacity: 0; transform: scale(.3) } 30% { opacity: 1 } 100% { opacity: 0; transform: scale(2.2) rotate(30deg) } }
+
+.spielt.anim-schnee::before, .spielt.anim-schnee::after { content: '❄ · ❄'; color: #bfe3ff; top: 0; letter-spacing: .5em; animation: rieseln 2.2s linear infinite; }
+.spielt.anim-schnee::after { content: '· ❄ ·'; animation-delay: 1.1s; }
+.spielt.anim-schnee .icon { animation-name: schweben; animation-duration: 3s; }
+@keyframes rieseln { 0% { opacity: 0; transform: translateY(-20%) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(260%) } }
+
+.spielt.anim-wachsen .icon { animation-name: wachsen; animation-duration: 2s; transform-origin: 50% 100%; }
+@keyframes wachsen { 0% { transform: scaleY(.2) scaleX(.6); opacity: .2 } 50% { transform: scale(1.1); opacity: 1 } 65%,100% { transform: scale(1) rotate(0) } 80% { transform: rotate(-5deg) } }
+
+.spielt.anim-fallen .icon { animation-name: fallen; animation-duration: 2.4s; }
+@keyframes fallen { 0% { transform: translate(-20%, -60%) rotate(-30deg); opacity: 0 } 15% { opacity: 1 } 40% { transform: translate(20%, -20%) rotate(20deg) } 70% { transform: translate(-15%, 15%) rotate(-15deg) } 100% { transform: translate(0, 40%) rotate(0); opacity: 0 } }
+
+.spielt.anim-dampfen .icon { animation-name: wackeln; animation-duration: 3s; }
+.spielt.anim-dampfen::before, .spielt.anim-dampfen::after { content: '∿'; top: 0; color: #cfd6e4; font-size: .55em; animation: dampf 1.8s ease-out infinite; }
+.spielt.anim-dampfen::before { left: 38% } .spielt.anim-dampfen::after { left: 52%; animation-delay: .9s; }
+@keyframes dampf { 0% { opacity: 0; transform: translateY(40%) scaleX(.6) } 30% { opacity: .9 } 100% { opacity: 0; transform: translateY(-80%) scaleX(1.3) } }
+
+.spielt.anim-blitz .icon { animation-name: blitz; animation-duration: 1.2s; }
+.spielt.anim-blitz::after { content: ''; inset: 0; border-radius: 50%; background: rgba(255, 236, 120, .7); animation: blitzLicht 1.2s infinite; }
+@keyframes blitz { 0%,100% { transform: none } 10% { transform: translateY(-8%) scale(1.15) } 20% { transform: none } 30% { transform: scale(1.1) } 40% { transform: none } }
+@keyframes blitzLicht { 0%,100% { opacity: 0 } 10% { opacity: .8 } 15% { opacity: 0 } 28% { opacity: .5 } 35% { opacity: 0 } }
+
+.spielt.anim-entrollen .icon { animation-name: entrollen; animation-duration: 2s; }
+@keyframes entrollen { 0% { transform: scaleX(.05) } 40% { transform: scaleX(1.12) } 55%,100% { transform: scaleX(1) } }
+
+.spielt.anim-wippen .icon { animation-name: wippen; animation-duration: 2s; transform-origin: 50% 80%; }
+@keyframes wippen { 0%,100% { transform: rotate(-16deg) } 50% { transform: rotate(16deg) } }
+
+.spielt.anim-wegrutschen .icon { animation-name: wegrutschen; animation-duration: 2.2s; }
+@keyframes wegrutschen { 0%,20% { transform: none; opacity: 1 } 60% { transform: translateX(120%) rotate(15deg); opacity: 0 } 61% { transform: translateX(-120%); opacity: 0 } 100% { transform: none; opacity: 1 } }
+
+.spielt.anim-huepfen .icon { animation-name: huepfen; animation-duration: .9s; }
+@keyframes huepfen { 0%,100% { transform: translateY(0) scale(1.08, .92) } 15% { transform: scale(1) } 50% { transform: translateY(-35%) } 85% { transform: translateY(0) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spielt .icon, .spielt::before, .spielt::after, .spielt { animation: none !important; }
+}

@@ -1,0 +1,177 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { demoKalender, DEMO_PERSONEN } from '../../shared/kalender.js';
+import { feiertage, BUNDESLAENDER } from '../../shared/feiertage.js';
+import { GESCHLECHTER } from '../../shared/regelwerk.js';
+
+// Holt Daten vom Server; ohne Server (statische Vorschau) greifen die Beispieldaten.
+const holeJson = (url, ersatz) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject())).catch(ersatz);
+
+const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const LEGENDE = [
+  ['buero', 'Büro'], ['entsendung', 'Entsendung'], ['homeoffice', 'Homeoffice'],
+  ['feiertag', 'Feiertag'], ['frei', 'Nicht beschäftigt / Zukunft'],
+];
+const STATUS_TEXT = Object.fromEntries(LEGENDE);
+
+function zaehle(wochen) {
+  let buero = 0, entsendung = 0, perfekt = 0, a = 0, wp = 0, serie = 0, beste = 0;
+  for (const w of wochen) {
+    buero += w.status_tage.filter((s) => s === 'buero').length;
+    entsendung += w.status_tage.filter((s) => s === 'entsendung').length;
+    if (w.status === 'perfekt') { perfekt++; wp += w.wp; if (w.klasse === 'A') a++; serie++; beste = Math.max(beste, serie); }
+    else if (w.status === 'verfehlt') serie = 0;
+  }
+  return { buero, entsendung, perfekt, a, wp, serie, beste };
+}
+
+function Zaehler({ wert, label }) {
+  const [anzeige, setAnzeige] = useState(wert);
+  const vorher = useRef(wert);
+  useEffect(() => {
+    const start = vorher.current, ziel = wert, t0 = performance.now();
+    let id;
+    const schritt = (t) => {
+      const p = Math.min(1, (t - t0) / 400);
+      setAnzeige(Math.round(start + (ziel - start) * p));
+      if (p < 1) id = requestAnimationFrame(schritt); else vorher.current = ziel;
+    };
+    id = requestAnimationFrame(schritt);
+    return () => cancelAnimationFrame(id);
+  }, [wert]);
+  return <div className="zaehler"><span>{anzeige}</span>{label}</div>;
+}
+
+export default function Jahresuebersicht() {
+  const [personen, setPersonen] = useState([]);
+  const [person, setPerson] = useState('ich');
+  const [daten, setDaten] = useState(null);
+  const [filter, setFilter] = useState(null);
+  const [auswahl, setAuswahl] = useState(null);
+  const [kopf, setKopf] = useState(null); // Abspielposition; null = alles sichtbar
+  const [lauf, setLauf] = useState(0); // erzwingt neue Einblend-Animation
+
+  useEffect(() => { holeJson('/api/personen', () => ({ personen: DEMO_PERSONEN })).then((d) => setPersonen(d.personen)); }, []);
+  useEffect(() => {
+    setDaten(null); setAuswahl(null); setKopf(null);
+    holeJson(`/api/kalender?person=${person}&jahr=2026`, () => ({ beispieldaten: true, feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
+      setDaten({ ...d, wochen: d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus })) });
+      setLauf((x) => x + 1);
+    });
+  }, [person]);
+
+  useEffect(() => {
+    if (kopf === null || !daten) return;
+    if (kopf >= daten.wochen.length) { const t = setTimeout(() => setKopf(null), 900); return () => clearTimeout(t); }
+    const t = setTimeout(() => setKopf(kopf + 1), 140);
+    return () => clearTimeout(t);
+  }, [kopf, daten]);
+
+  const sichtbar = useMemo(() => (daten ? daten.wochen.slice(0, kopf ?? daten.wochen.length) : []), [daten, kopf]);
+  const z = useMemo(() => zaehle(sichtbar), [sichtbar]);
+  const spieler = personen.find((p) => p.id === person);
+  const name = spieler?.name ?? '';
+
+  return (
+    <section className="blatt breit">
+      <div className="zeile">
+        <h2>Jahresübersicht 2026</h2>
+        <div className="steuerung">
+          <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Person">
+            {personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button className="knopf" onClick={() => { setAuswahl(null); setKopf(0); }} disabled={!daten}>▶ Jahr abspielen</button>
+        </div>
+      </div>
+      {spieler && (
+        <p className="stammdaten">Stammdaten § 2a · Eintritt {spieler.eintritt.split('-').reverse().join('.')} · {GESCHLECHTER[spieler.geschlecht] ?? 'nicht angegeben'} · {BUNDESLAENDER[spieler.bundesland] ?? '–'}</p>
+      )}
+      {daten?.beispieldaten && <p className="hinweis">Beispieldaten – sobald das Logbuch freigeschaltet ist, erscheinen hier die echten Einträge.</p>}
+
+      <div className="zaehlerleiste">
+        <Zaehler wert={z.perfekt} label="Perfekte Wochen" />
+        <Zaehler wert={z.a} label="davon Klasse A" />
+        <Zaehler wert={z.buero} label="Bürotage" />
+        <Zaehler wert={z.entsendung} label="Entsendungstage" />
+        <Zaehler wert={z.wp} label="Wertpunkte" />
+        <Zaehler wert={kopf === null ? z.beste : z.serie} label={kopf === null ? 'Beste Serie' : 'Laufende Serie'} />
+      </div>
+
+      <div className="legende">
+        {LEGENDE.map(([k, l]) => (
+          <button key={k} className={`leg ${filter === k ? 'an' : ''}`} onClick={() => setFilter(filter === k ? null : k)}>
+            <i className={`tag-${k}`} />{l}
+          </button>
+        ))}
+        <span className="leg-info"><i className="rahmen-A" />Klasse A <i className="rahmen-B" />Klasse B <span className="siegel klein" style={{ marginLeft: 6 }}>✓</span> Beglaubigt</span>
+      </div>
+
+      <div className="kalender-huelle">
+        {daten ? (
+          <div className={`kalender ${filter ? 'gefiltert' : ''}`} key={lauf} style={{ '--wochen': daten.wochen.length }}>
+            <div className="k-ecke" style={{ gridRow: 1, gridColumn: 1 }} />
+            {daten.wochen.map((w, i) => (
+              <div key={w.kw} className="k-monat" style={{ gridRow: 1, gridColumn: i + 2 }}>{i === 0 || daten.wochen[i - 1].monat !== w.monat ? MONATE[w.monat - 1] : ''}</div>
+            ))}
+            {TAGE.map((t, d) => (
+              <React.Fragment key={t}>
+                <div className="k-tag" style={{ gridRow: d + 2, gridColumn: 1 }}>{t}</div>
+                {daten.wochen.map((w, i) => {
+                  const s = w.status_tage[d];
+                  const verborgen = kopf !== null && i >= kopf;
+                  return (
+                    <div
+                      key={w.kw}
+                      className={`zelle tag-${s} ${filter && filter !== s ? 'gedimmt' : ''} ${verborgen ? 'verborgen' : ''} ${auswahl?.kw === w.kw ? 'gewaehlt' : ''}`}
+                      style={{ '--verz': `${i * 18 + d * 40}ms`, gridRow: d + 2, gridColumn: i + 2 }}
+                      title={`KW ${w.kw} · ${TAGE[d]} ${w.tage[d].slice(8)}.${w.tage[d].slice(5, 7)}. · ${STATUS_TEXT[s]}${daten.feiertage[w.tage[d]] ? ` (${daten.feiertage[w.tage[d]]})` : ''}`}
+                      onClick={() => setAuswahl(w)}
+                    />
+                  );
+                })}
+              </React.Fragment>
+            ))}
+            {daten.wochen.map((w, i) => w.status === 'perfekt' && (
+              <div
+                key={`r${w.kw}`}
+                className={`wochen-rahmen klasse-${w.klasse} ${kopf !== null && i >= kopf ? 'verborgen' : ''} ${filter ? 'gedimmt' : ''}`}
+                style={{ gridRow: '2 / 7', gridColumn: i + 2, '--verz': `${i * 18 + 300}ms` }}
+                aria-hidden="true"
+              />
+            ))}
+            <div className="k-ecke" style={{ gridRow: 7, gridColumn: 1 }} />
+            {daten.wochen.map((w, i) => (
+              <div key={w.kw} style={{ gridRow: 7, gridColumn: i + 2 }} className={`k-kw ${kopf === i + 1 ? 'kopf' : ''}`}>{w.bestaetigtVon && (kopf === null || i < kopf) ? <span className="siegel klein" title={`KW ${w.kw} beglaubigt (§ 14a)`}>✓</span> : (w.kw % 4 === 1 ? w.kw : '')}</div>
+            ))}
+          </div>
+        ) : <div className="laden">Register wird aufgeschlagen …</div>}
+      </div>
+
+      {auswahl && (
+        <div className={`wochenakte ${auswahl.status}`}>
+          <div className="akte-kopf">
+            <strong>{name} · KW {auswahl.kw}</strong>
+            <span>{auswahl.tage[0].slice(8)}.{auswahl.tage[0].slice(5, 7)}. – {auswahl.tage[4].slice(8)}.{auswahl.tage[4].slice(5, 7)}.</span>
+            <button className="schliessen" onClick={() => setAuswahl(null)} aria-label="Schließen">×</button>
+          </div>
+          <div className="akte-tage">
+            {auswahl.status_tage.map((s, d) => (
+              <div key={d} className={`akte-tag tag-${s}`} style={{ '--verz': `${d * 70}ms` }}>
+                <b>{TAGE[d]}</b>{STATUS_TEXT[s]}
+              </div>
+            ))}
+          </div>
+          <div className="akte-urteil">
+            {auswahl.status === 'perfekt' && <>Perfekte Woche · Klasse {auswahl.klasse} · {auswahl.wp} WP</>}
+            {auswahl.status === 'perfekt' && (auswahl.bestaetigtVon
+              ? <div className="beglaubigt"><span className="siegel">✓</span>Beglaubigt durch {personen.find((p) => p.id === auswahl.bestaetigtVon)?.name ?? 'Kollegen'} · § 14a</div>
+              : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll</div>)}
+            {auswahl.status === 'neutral' && <>Feiertagswoche – annulliert nach § 6, Serie pausiert (§ 13a)</>}
+            {auswahl.status === 'verfehlt' && <>Keine Perfekte Woche – nicht erfasste Tage gelten als Homeoffice und beenden die Serie</>}
+            {auswahl.status === 'offen' && <>Nicht gewertet</>}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

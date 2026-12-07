@@ -1,0 +1,205 @@
+:root {
+  --navy: #14213d; --navy-2: #22335a; --gold: #c9962e; --gold-hell: #f3d27a;
+  --papier: #faf7f0; --karte: #ffffff; --tinte: #1d2433; --grau: #6b7280; --linie: #e4ddcc;
+  --rot: #a4302a;
+  --serif: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papier); color: var(--tinte); font: 16px/1.55 var(--sans); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; }
+
+.kopf { background: var(--navy); color: #fff; border-bottom: 4px solid var(--gold); position: sticky; top: 0; z-index: 5; }
+.kopf-innen { max-width: 1100px; margin: 0 auto; padding: 18px 16px 10px; display: flex; gap: 16px; align-items: center; }
+.logo { width: 64px; height: 64px; flex: none; }
+.marke h1 { margin: 0; font-size: 30px; letter-spacing: .5px; }
+.aktenzeichen { font-size: 12px; color: var(--gold-hell); letter-spacing: 1.5px; text-transform: uppercase; }
+.untertitel { color: #c9d1e3; font-family: var(--serif); font-style: normal; }
+.reiter { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto; }
+.reiter button { background: none; border: 0; color: #c9d1e3; padding: 10px 14px; font: 600 15px var(--sans); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+.reiter button:hover { color: #fff; }
+.reiter button.aktiv { color: var(--gold-hell); border-bottom-color: var(--gold-hell); }
+
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; }
+.blatt { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 28px clamp(16px, 4vw, 40px); box-shadow: 0 1px 2px rgba(20,33,61,.05); max-width: 820px; width: 100%; margin: 0 auto; }
+.blatt.breit { max-width: none; }
+.blatt h2 { margin: 0 0 8px; font-size: 26px; color: var(--navy); }
+.blatt h3 { color: var(--navy); border-bottom: 1px solid var(--linie); padding-bottom: 6px; margin: 28px 0 12px; font-size: 19px; }
+.ref { font: 600 13px var(--sans); color: var(--gold); margin-left: 6px; vertical-align: middle; }
+.hinweis { color: var(--grau); margin: 4px 0 16px; }
+.praeambel p { font-family: var(--serif); font-style: normal; }
+.paragraph { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 8px 0; }
+.paragraph .nr { font-family: var(--serif); color: var(--gold); font-weight: 700; }
+
+.rechner { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; background: var(--papier); border: 1px solid var(--linie); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+.rechner label { display: grid; gap: 6px; font-weight: 600; }
+.rechner input[type=range] { accent-color: var(--gold); width: 100%; }
+.urteil { text-align: right; }
+.urteil .wp { font: 700 34px var(--serif); color: var(--navy); }
+.urteil.klasse-A .wp { color: var(--gold); }
+.tafel { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tafel th, .tafel td { padding: 8px 10px; border-bottom: 1px solid var(--linie); text-align: left; }
+.tafel th { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--grau); }
+.tafel tr.markiert td { background: #fff4d6; font-weight: 700; }
+
+.stichtag, .spieler label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+input[type=date], input[type=number], input[type=week] { font: inherit; padding: 7px 9px; border: 1px solid #cfc6b0; border-radius: 4px; background: #fff; }
+.stichtag { max-width: 220px; }
+.duell { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 16px; }
+.spieler { border: 1px solid var(--linie); border-radius: 6px; padding: 12px 14px; }
+.spieler legend { font: 700 16px var(--serif); color: var(--navy); padding: 0 6px; }
+.verdikt { font-family: var(--serif); font-size: 18px; background: var(--navy); color: #fff; padding: 14px 16px; border-radius: 6px; border-left: 5px solid var(--gold); }
+
+.zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.knopf { background: var(--navy); color: #fff; border: 0; border-radius: 4px; padding: 9px 16px; font: 600 14px var(--sans); cursor: pointer; }
+.knopf:hover { background: var(--navy-2); }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.mini-raster { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.erfolg-name { overflow-wrap: anywhere; hyphens: auto; }
+.erfolg { background: var(--papier); border: 1px solid var(--linie); border-radius: 8px; padding: 14px 10px; text-align: center; cursor: pointer; font: inherit; color: inherit; display: grid; gap: 6px; justify-items: center; align-content: start; transition: transform .15s, box-shadow .15s; }
+.erfolg:hover, .erfolg:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(20,33,61,.12); outline: none; border-color: var(--gold); }
+.erfolg .medaille { width: 72px; height: 72px; font-size: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #f1e6c8); border: 3px solid var(--gold); overflow: hidden; }
+.erfolg.mini .medaille { width: 52px; height: 52px; font-size: 26px; border-width: 2px; border-color: #b7c0d4; background: radial-gradient(circle at 35% 30%, #fff, #e6ebf5); }
+.erfolg.gesperrt:not(:hover):not(:focus-visible) .medaille:not(.spielt) { filter: grayscale(1) opacity(.55); }
+.erfolg-name { font: 700 14px var(--serif); color: var(--navy); }
+.erfolg-bed { font-size: 12px; color: var(--grau); line-height: 1.35; }
+
+.schleier { position: fixed; inset: 0; background: rgba(10,16,30,.6); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.urkunde { background: var(--papier); border: 6px double var(--gold); border-radius: 6px; padding: 28px 32px; max-width: 380px; width: 100%; text-align: center; display: grid; gap: 8px; justify-items: center; }
+.urkunde-kopf { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.urkunde h3 { border: 0; margin: 6px 0 0; font-size: 24px; }
+.urkunde p { margin: 0; }
+.urkunde .klein { font-size: 13px; color: var(--grau); margin-bottom: 10px; }
+.medaille.gross { width: 140px; height: 140px; font-size: 76px; border-radius: 50%; border: 4px solid var(--gold); background: radial-gradient(circle at 35% 30%, #fff, #f1e6c8); overflow: hidden; }
+
+.stempel { display: inline-block; transform: rotate(-6deg); border: 3px solid var(--rot); color: var(--rot); font: 700 18px var(--serif); letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 4px; margin: 6px 0 12px; }
+.kennzahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+.kennzahlen div { background: var(--papier); border: 1px solid var(--linie); border-radius: 6px; padding: 12px; font-size: 13px; color: var(--grau); text-align: center; }
+.kennzahlen span { display: block; font: 700 28px var(--serif); color: var(--navy); }
+.eintrag fieldset { border: 1px dashed #cfc6b0; border-radius: 6px; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; opacity: .6; }
+.eintrag label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.eintrag .haken { display: flex; gap: 6px; align-items: center; }
+footer { text-align: center; color: var(--grau); font-size: 13px; padding: 0 16px 32px; font-family: var(--serif); font-style: normal; }
+
+@media (max-width: 640px) {
+  .marke h1 { font-size: 22px; } .logo { width: 48px; height: 48px; }
+  .duell, .rechner { grid-template-columns: 1fr; } .urteil { text-align: left; }
+  .kennzahlen { grid-template-columns: repeat(2, 1fr); }
+  .paragraph { grid-template-columns: 46px 1fr; }
+}
+
+/* Jahresübersicht */
+.steuerung { display: flex; gap: 8px; flex-wrap: wrap; }
+select { font: inherit; padding: 8px 10px; border: 1px solid #cfc6b0; border-radius: 4px; background: #fff; }
+.knopf:disabled { opacity: .5; cursor: default; }
+.zaehlerleiste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 8px 0 16px; }
+.zaehler { background: var(--navy); color: #c9d1e3; border-radius: 6px; padding: 10px 12px; font-size: 12px; }
+.zaehler span { display: block; font: 700 26px var(--serif); color: var(--gold-hell); font-variant-numeric: tabular-nums; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+.leg { display: inline-flex; align-items: center; gap: 6px; background: var(--papier); border: 1px solid var(--linie); border-radius: 99px; padding: 4px 10px; cursor: pointer; font: inherit; color: inherit; }
+.leg.an { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.leg i, .leg-info i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.leg-info { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; color: var(--grau); }
+.rahmen-A { border: 2px solid var(--gold); } .rahmen-B { border: 2px solid #9aa6bd; }
+
+.tag-buero { background: #1f6f5c; } .tag-entsendung { background: #2f6fd1; } .tag-homeoffice { background: #e8e1cf; }
+.tag-urlaub { background: #f0b45a; } .tag-feiertag { background: #c97bb8; } .tag-krank { background: #d9665b; }
+.tag-frei { background: repeating-linear-gradient(45deg, #f3efe5 0 3px, #ebe5d6 3px 6px); }
+
+.kalender-huelle { overflow-x: auto; padding: 8px 4px 4px; }
+.kalender { display: grid; grid-template-columns: 28px repeat(var(--wochen), minmax(14px, 1fr)); gap: 3px; min-width: 760px; }
+.k-monat { font-size: 11px; color: var(--grau); white-space: nowrap; height: 16px; }
+.k-tag { font-size: 11px; color: var(--grau); align-self: center; }
+.k-kw { font-size: 10px; color: var(--grau); text-align: center; }
+.k-kw.kopf::after { content: '▲'; color: var(--gold); display: block; }
+.zelle { aspect-ratio: 1; border-radius: 3px; cursor: pointer; position: relative; animation: einblenden .5s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--verz); transition: opacity .25s, transform .15s, filter .25s; }
+.zelle:hover { transform: scale(1.35); z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+@keyframes einblenden { from { opacity: 0; transform: translateY(-14px) scale(.3) rotate(-20deg); } to { opacity: 1; transform: none; } }
+.zelle.verborgen { opacity: 0; transform: scale(.4); animation: none; }
+.zelle.gedimmt { opacity: .15; filter: grayscale(1); }
+.zelle.gewaehlt { outline: 2px solid var(--navy); outline-offset: 2px; }
+.laden { padding: 40px; text-align: center; color: var(--grau); font-family: var(--serif); font-style: normal; }
+
+.wochenakte { margin-top: 16px; border: 1px solid var(--linie); border-left: 5px solid var(--grau); border-radius: 6px; padding: 14px 16px; background: var(--papier); animation: akteAuf .35s ease-out; }
+.wochenakte.perfekt { border-left-color: var(--gold); }
+@keyframes akteAuf { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.akte-kopf { display: flex; gap: 12px; align-items: baseline; }
+.akte-kopf strong { font: 700 18px var(--serif); color: var(--navy); }
+.akte-kopf span { color: var(--grau); font-size: 14px; }
+.schliessen { margin-left: auto; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--grau); }
+.akte-tage { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
+.akte-tag { border-radius: 6px; padding: 10px 6px; text-align: center; color: #fff; font-size: 13px; animation: einblenden .45s both; animation-delay: var(--verz); }
+.akte-tag b { display: block; font-size: 15px; }
+.akte-tag.tag-homeoffice, .akte-tag.tag-frei { color: var(--tinte); }
+.akte-urteil { font-family: var(--serif); font-size: 17px; color: var(--navy); }
+@media (max-width: 640px) { .zaehlerleiste { grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .zelle, .akte-tag, .wochenakte { animation: none !important; } }
+main > * { min-width: 0; } .zaehlerleiste, .legende { min-width: 0; }
+body { background: var(--papier); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --papier: #0f1626; --karte: #182238; --tinte: #e6e9f0; --grau: #9aa4b8; --linie: #2a3654; --navy: #0b1222; --navy-2: #1d2a47; }
+  :root:not([data-theme="light"]) .blatt h2, :root:not([data-theme="light"]) .blatt h3, :root:not([data-theme="light"]) .erfolg-name, :root:not([data-theme="light"]) .akte-kopf strong, :root:not([data-theme="light"]) .akte-urteil, :root:not([data-theme="light"]) .spieler legend, :root:not([data-theme="light"]) .kennzahlen span, :root:not([data-theme="light"]) .urteil .wp { color: #f3d27a; }
+  :root:not([data-theme="light"]) input, :root:not([data-theme="light"]) select { background: #0f1626; color: var(--tinte); border-color: var(--linie); }
+  :root:not([data-theme="light"]) .tafel tr.markiert td { background: #3a3220; }
+}
+:root[data-theme="dark"] { --papier: #0f1626; --karte: #182238; --tinte: #e6e9f0; --grau: #9aa4b8; --linie: #2a3654; --navy: #0b1222; --navy-2: #1d2a47; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tag-homeoffice { background: #3a4560; }
+  :root:not([data-theme="light"]) .tag-frei { background: repeating-linear-gradient(45deg, #1c2640 0 3px, #222d4a 3px 6px); }
+  :root:not([data-theme="light"]) .akte-tag.tag-homeoffice, :root:not([data-theme="light"]) .akte-tag.tag-frei { color: var(--tinte); }
+}
+
+/* Ehrentafel */
+.ehrentafel { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.titel-karte { display: flex; gap: 14px; align-items: center; background: var(--navy); color: #c9d1e3; border-radius: 8px; padding: 14px 18px; border: 1px solid #2a3a63; }
+.titel-karte.ewig { background: linear-gradient(120deg, #14213d, #2a2140); border-color: var(--gold); }
+.titel-medaille { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 24px; color: #14213d; background: linear-gradient(135deg, #ffe7a3, #e0ae3e 50%, #9a6b12); box-shadow: 0 0 0 3px rgba(243,210,122,.25); animation: titelGlanz 3s ease-in-out infinite; }
+.titel-karte:not(.ewig) .titel-medaille { animation-delay: 1.5s; }
+@keyframes titelGlanz { 0%,100% { box-shadow: 0 0 0 3px rgba(243,210,122,.25); } 50% { box-shadow: 0 0 0 6px rgba(243,210,122,.08), 0 0 18px rgba(243,210,122,.6); } }
+.titel-name { font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold-hell); font-weight: 700; }
+.titel-traeger { font: 700 24px var(--serif); color: #fff; }
+.titel-info { font-size: 12px; }
+@media (max-width: 640px) { .ehrentafel { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .titel-medaille { animation: none; } }
+.stammdaten { font-size: 13px; color: var(--grau); margin: 2px 0 0; letter-spacing: .3px; }
+
+/* Mini-Zähler und Abzeichen */
+.zaehlmarke { font: 700 12px var(--sans); color: var(--grau); background: var(--linie); border-radius: 99px; padding: 1px 8px; }
+.zaehlmarke.an { background: var(--gold); color: #14213d; }
+.abzeichen-buehne { background: repeating-linear-gradient(45deg, var(--papier) 0 10px, var(--karte) 10px 20px); border: 1px solid var(--linie); border-radius: 8px; padding: 24px 12px; display: grid; place-items: center; margin-bottom: 16px; }
+.abzeichen-buehne img { max-width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgba(14,22,48,.35)); animation: abzeichenAuf .6s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes abzeichenAuf { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.code-feld { display: grid; gap: 4px; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.code-zeile { display: flex; gap: 8px; align-items: stretch; }
+.code-zeile code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; background: var(--papier); border: 1px solid var(--linie); border-radius: 4px; padding: 8px 10px; font-size: 13px; font-weight: 400; }
+.knopf.zweit { background: transparent; color: var(--navy); border: 1px solid var(--navy); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knopf.zweit { color: var(--gold-hell); border-color: var(--gold-hell); } }
+
+.code-feld, .code-feld > *, .code-zeile { min-width: 0; }
+
+/* Siegel der Beglaubigung (§ 14a) */
+.siegel { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 12px var(--sans); color: #fff8e1;
+  background: radial-gradient(circle at 35% 30%, #d9534a, #8f1f1a 70%); box-shadow: 0 0 0 2px #e0ae3e, 0 1px 3px rgba(0,0,0,.35);
+  position: relative; }
+.siegel::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px dashed rgba(224,174,62,.8); }
+.siegel.klein { width: 13px; height: 13px; font-size: 8px; box-shadow: 0 0 0 1.5px #e0ae3e; animation: siegelDruck .5s cubic-bezier(.2,1.4,.4,1) both; }
+.siegel.klein::before { inset: -3px; border-width: 1px; }
+.siegel.gross { width: 40px; height: 40px; font-size: 20px; flex: none; }
+@keyframes siegelDruck { from { transform: scale(2.2) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.beglaubigt { display: flex; align-items: center; gap: 10px; margin-top: 8px; font: 600 14px var(--sans); color: var(--tinte); }
+.beglaubigt .siegel { animation: siegelDruck .6s cubic-bezier(.2,1.4,.4,1) both; }
+.unbeglaubigt { margin-top: 6px; font-size: 13px; color: var(--grau); }
+.beglaubigung-muster { display: flex; align-items: center; gap: 14px; border: 1px dashed #cfc6b0; border-radius: 6px; padding: 12px 14px; opacity: .75; }
+.beglaubigung-muster .knopf { margin-left: auto; }
+
+/* Goldene Rahmen um Perfekte Wochen: ein sauberer Rahmen je Woche statt Schatten je Zelle */
+.wochen-rahmen { margin: -3px; border-radius: 6px; pointer-events: none; z-index: 1; border: 2px solid var(--rahmen);
+  animation: rahmenAuf .5s ease-out both, rahmenGlanz 2.6s ease-in-out infinite; animation-delay: var(--verz), calc(var(--verz) + .6s); }
+.wochen-rahmen.klasse-A { --rahmen: #e0ae3e; --glanz: rgba(243,210,122,.55); }
+.wochen-rahmen.klasse-B { --rahmen: #9aa6bd; --glanz: rgba(154,166,189,.4); }
+.wochen-rahmen.verborgen { opacity: 0; animation: none; }
+.wochen-rahmen.gedimmt { opacity: .25; animation: none; }
+@keyframes rahmenAuf { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+@keyframes rahmenGlanz { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 8px 1px var(--glanz); } }
+.zelle:hover { z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .wochen-rahmen { animation: none; } }
