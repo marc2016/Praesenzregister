@@ -47,3 +47,17 @@ Das Logbuch ist vorbereitet, aber noch nicht freigeschaltet. Nächste Schritte:
 - `GET /api/profile` – Profile mit Erfolgen, Mini-Erfolgen (mit Zähler) und Titel
 - Feiertage je Bundesland werden in `shared/feiertage.js` automatisch berechnet (Osterformel), keine externe Datenbank nötig
 - Erfasst werden nur Büro- und Entsendungstage; alles andere gilt als Homeoffice
+
+## Docker
+
+Bei jedem Push auf `main` (und bei Tags wie `v1.0.0`) baut eine GitHub Action ein Image für
+amd64 und arm64 und lädt es in die GitHub Container Registry. Pull Requests werden nur gebaut, nicht hochgeladen.
+
+```bash
+docker run -d --name praesenzregister -p 3000:3000 \
+  -v praesenzregister-daten:/app/data \
+  ghcr.io/marc2016/praesenzregister:latest
+```
+
+Ein Image reicht: Der Server liefert App und API gemeinsam aus. Das Logbuch liegt im Volume `/app/data`.
+Mit `-e TRACKING=1` wird das Logbuch freigeschaltet, sobald es implementiert ist.
