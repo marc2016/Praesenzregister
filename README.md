@@ -61,3 +61,21 @@ docker run -d --name praesenzregister -p 3000:3000 \
 
 Ein Image reicht: Der Server liefert App und API gemeinsam aus. Das Logbuch liegt im Volume `/app/data`.
 Mit `-e TRACKING=1` wird das Logbuch freigeschaltet, sobald es implementiert ist.
+
+## Konten und Passkeys
+
+Registrierung mit E-Mail und Passwort (scrypt-gehasht), dazu die Stammdaten nach § 2a.
+Nach der Anmeldung lassen sich Passkeys hinterlegen (Face ID, Touch ID, Windows Hello, Sicherheitsschlüssel);
+danach geht die Anmeldung ohne Passwort. Alles ohne zusätzliche Abhängigkeiten.
+
+Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
+
+| Variable | Zweck |
+| --- | --- |
+| `SESSION_SECRET` | Schlüssel für Sitzungs-Cookies (sonst automatisch erzeugt in `data/`) |
+| `RP_ID` | Domain für Passkeys, z. B. `praesenzregister.example.de` |
+| `ORIGIN` | Vollständiger Ursprung, z. B. `https://praesenzregister.example.de` |
+| `COOKIE_SECURE=1` | Cookie nur über HTTPS senden |
+
+Passkeys funktionieren nur über HTTPS (oder `localhost`). Hinter einem Reverse Proxy bitte
+`X-Forwarded-Proto` und `X-Forwarded-Host` setzen oder `RP_ID`/`ORIGIN` angeben.

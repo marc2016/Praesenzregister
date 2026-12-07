@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { regelwerk, wertigkeitstafel, bewerteWoche, quote, EHRENTAFEL, titel } from '../../shared/regelwerk.js';
 import { erfolge, miniErfolge, KATEGORIEN } from '../../shared/erfolge.js';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
+import Konto from './Konto.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
@@ -15,6 +16,7 @@ const REITER = [
   ['erfolge', 'Erfolge'],
   ['abzeichen', 'Abzeichen'],
   ['logbuch', 'Logbuch'],
+  ['konto', 'Konto'],
 ];
 
 function Kopf({ reiter, setReiter }) {
@@ -315,6 +317,7 @@ function App() {
         {reiter === 'erfolge' && <Erfolge profile={profile} person={person} setPerson={setPerson} />}
         {reiter === 'abzeichen' && <Abzeichen profile={profile} person={person} setPerson={setPerson} />}
         {reiter === 'logbuch' && <Logbuch daten={logbuch} />}
+        {reiter === 'konto' && <Konto />}
       </main>
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
     </>

@@ -203,3 +203,30 @@ body { background: var(--papier); }
 @keyframes rahmenGlanz { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 8px 1px var(--glanz); } }
 .zelle:hover { z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .wochen-rahmen { animation: none; } }
+
+/* Konto */
+.blatt.schmal { max-width: 460px; }
+.umschalter { display: grid; grid-template-columns: 1fr 1fr; background: var(--papier); border: 1px solid var(--linie); border-radius: 8px; padding: 4px; margin-bottom: 18px; }
+.umschalter button { border: 0; background: none; padding: 9px; border-radius: 6px; font: 600 15px var(--sans); color: var(--grau); cursor: pointer; }
+.umschalter button.aktiv { background: var(--navy); color: #fff; }
+.kontoform { display: grid; gap: 12px; }
+.kontoform label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.kontoform input, .kontoform select { font: inherit; padding: 9px 10px; border: 1px solid #cfc6b0; border-radius: 4px; background: #fff; }
+.kontoform .knopf { padding: 11px; font-size: 15px; }
+.passkey-knopf { width: 100%; padding: 12px; font-size: 15px; background: linear-gradient(135deg, #1b2a52, #14213d); border: 1px solid var(--gold); }
+.trenner { display: flex; align-items: center; gap: 10px; color: var(--grau); font-size: 13px; margin: 16px 0; }
+.trenner::before, .trenner::after { content: ''; flex: 1; border-top: 1px solid var(--linie); }
+.meldung { padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.meldung.ok { background: #e7f4ee; color: #1f6f5c; border: 1px solid #b9dccd; }
+.meldung.fehler { background: #fbeceb; color: #a4302a; border: 1px solid #efc4c0; }
+.kontokarte { display: flex; gap: 16px; align-items: center; background: var(--papier); border: 1px solid var(--linie); border-radius: 8px; padding: 16px; margin: 12px 0 8px; }
+.konto-avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font: 700 24px var(--sans); color: #14213d; background: linear-gradient(135deg, #ffe7a3, #e0ae3e 50%, #9a6b12); flex: none; }
+.titel-traeger.dunkel { color: var(--navy); font-size: 22px; }
+.passkey-liste { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
+.passkey-liste li { display: flex; align-items: center; gap: 12px; border: 1px solid var(--linie); border-radius: 6px; padding: 10px 12px; }
+.passkey-liste .knopf { margin-left: auto; }
+.passkey-icon { font-size: 22px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kontoform input, :root:not([data-theme="light"]) .kontoform select { background: #0f1626; color: var(--tinte); border-color: var(--linie); }
+  :root:not([data-theme="light"]) .titel-traeger.dunkel { color: #f3d27a; }
+}

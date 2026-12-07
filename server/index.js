@@ -11,11 +11,13 @@ import { demoKalender, DEMO_PERSONEN } from '../shared/kalender.js';
 import { feiertage } from '../shared/feiertage.js';
 import { alleProfile } from '../shared/profil.js';
 import { abzeichenSvg } from '../shared/abzeichen.js';
+import { erstelleKonten } from './konten.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
 const DATEN = path.join(root, '..', 'data', 'logbuch.json');
 const PORT = Number(process.env.PORT) || 3000;
+const konten = erstelleKonten(path.join(root, '..', 'data'));
 
 // Tracking ist vorgesehen, aber noch nicht freigeschaltet.
 const TRACKING_AKTIV = process.env.TRACKING === '1';
@@ -49,11 +51,53 @@ const routen = {
   },
 };
 
+// Konto-Routen: Antwort { cookie?, daten }, Fehler mit .code
+const kontoRouten = {
+  'POST /api/konto/registrieren': (req, d) => konten.registrieren(req, d),
+  'POST /api/konto/anmelden': (req, d) => konten.anmelden(req, d),
+  'POST /api/konto/abmelden': () => konten.abmelden(),
+  'GET /api/konto': (req) => konten.ich(req),
+  'PUT /api/konto/stammdaten': (req, d) => konten.stammdatenAendern(req, d),
+  'POST /api/konto/passkey/optionen-registrieren': (req) => konten.passkeyOptionenRegistrieren(req),
+  'POST /api/konto/passkey/registrieren': (req, d) => konten.passkeyRegistrieren(req, d),
+  'POST /api/konto/passkey/entfernen': (req, d) => konten.passkeyEntfernen(req, d),
+  'POST /api/konto/passkey/optionen-anmelden': (req) => konten.passkeyOptionenAnmelden(req),
+  'POST /api/konto/passkey/anmelden': (req, d) => konten.passkeyAnmelden(req, d),
+};
+
+function leseJson(req) {
+  return new Promise((ok, nein) => {
+    let roh = '';
+    req.on('data', (c) => { roh += c; if (roh.length > 100_000) { nein(Object.assign(new Error('Anfrage zu groß'), { code: 413 })); req.destroy(); } });
+    req.on('end', () => { try { ok(roh ? JSON.parse(roh) : {}); } catch { nein(Object.assign(new Error('Ungültiges JSON'), { code: 400 })); } });
+    req.on('error', nein);
+  });
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    const kontoRoute = kontoRouten[`${req.method} ${url.pathname}`];
+    if (kontoRoute) {
+      // Schutz vor Cross-Site-Anfragen: schreibende Konto-Aufrufe nur vom eigenen Ursprung
+      const herkunft = req.headers.origin;
+      if (req.method !== 'GET' && herkunft && new URL(herkunft).host !== req.headers.host && new URL(herkunft).host !== req.headers['x-forwarded-host']) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fehler: 'Fremder Ursprung.' }));
+      }
+      try {
+        const daten = req.method === 'GET' ? {} : await leseJson(req);
+        const { cookie, daten: antwort } = await kontoRoute(req, daten);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) });
+        return res.end(JSON.stringify(antwort));
+      } catch (e) {
+        if (!e.code || typeof e.code !== 'number') throw e;
+        res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fehler: e.message }));
+      }
+    }
     const route = routen[`${req.method} ${url.pathname}`];
     if (route) {
       let ergebnis = await route(req, url);
