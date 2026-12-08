@@ -13,6 +13,7 @@ import { ARTEN, plusTage, wochentag, montagVon, gueltigesDatum, tagesstatus, woc
 import { feiertage } from '../shared/feiertage.js';
 import { erfolge } from '../shared/erfolge.js';
 import { vergebeTitel } from '../shared/profil.js';
+import { quote } from '../shared/regelwerk.js';
 import { KATALOG, bewerteErrungenschaften, verdienteSchluessel } from '../shared/errungenschaften.js';
 
 // Kurz-ID für Abzeichen-URLs und Beglaubigungen: ersten 8 Zeichen der Konto-ID
@@ -80,6 +81,12 @@ export function erstelleLogbuch(datenOrdner, konten) {
   const nachtragenAb = (ctx) => [ctx.eintritt, plusTage(ctx.heute, -NACHTRAGEN_TAGE)].sort().at(-1);
   const aenderbar = (ctx) => (datum) => datum >= nachtragenAb(ctx) && datum <= ctx.heute && wochentag(datum) < 5 && tagesstatus(ctx, datum) !== 'feiertag';
   const beglaubigenAb = (h) => plusTage(montagVon(h), -7 * BEGLAUBIGEN_WOCHEN);
+  // Wählbare Jahre: vom Eintritt bzw. ersten Eintrag bis heute
+  function jahreVon(ctx) {
+    const bis = Number(ctx.heute.slice(0, 4));
+    const von = Math.min(bis, Number(ctx.eintritt.slice(0, 4)), ...Object.keys(ctx.tage).map((d) => Number(d.slice(0, 4))));
+    return Array.from({ length: bis - von + 1 }, (_, i) => von + i);
+  }
 
   // § 15: angekündigt wird am Montag selbst, für die laufende Woche
   function ankuendigung(ctx) {
@@ -278,12 +285,78 @@ export function erstelleLogbuch(datenOrdner, konten) {
       return { daten: { protokoll: protokoll(await lade(), await konten.alleBenutzer(), url.searchParams.get('benutzer')) } };
     },
 
-    // Jahresübersicht des angemeldeten Spielers
-    async kalender(req, jahr) {
-      const b = await angemeldeterSpieler(req);
+    // Jahresübersicht: person = 'selbst' (eigenes Jahr, Stammdaten nötig) oder Kurz-ID eines anderen Spielers.
+    // Angemeldete dürfen den vollständigen Kalender der anderen sehen; jahr fehlt = laufendes Jahr.
+    async kalender(req, jahr, person = 'selbst') {
+      let b;
+      if (person === 'selbst') b = await angemeldeterSpieler(req);
+      else {
+        await konten.aktuellerBenutzer(req);
+        b = (await spieler()).find((x) => kurzId(x.id) === person);
+        if (!b) throw fehler(404, 'Spieler nicht gefunden.');
+      }
       const namen = Object.fromEntries((await spieler()).map((x) => [x.id, x.name]));
       const ctx = kontext(b, await lade(), namen);
-      return { beispieldaten: false, feiertage: feiertage(jahr, b.bundesland), wochen: kalenderJahr(ctx, jahr) };
+      const j = jahr ?? Number(ctx.heute.slice(0, 4));
+      return { beispieldaten: false, jahr: j, jahre: jahreVon(ctx), feiertage: feiertage(j, b.bundesland), wochen: kalenderJahr(ctx, j) };
+    },
+
+    // Echte Spieler (vollständige Stammdaten) für die Personen-Auswahl; nur für Angemeldete
+    async personen(req) {
+      await konten.aktuellerBenutzer(req);
+      return (await spieler())
+        .map((b) => ({ id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, bundesland: b.bundesland, eintritt: b.eintritt }))
+        .sort((x, y) => x.name.localeCompare(y.name, 'de'));
+    },
+
+    // Übersicht aller Teilnehmer eines Jahres: Kennzahlen und Wertung je Kalenderwoche.
+    // Konten ohne Stammdaten können nicht gewertet werden (Feiertage hängen am Bundesland) und
+    // erscheinen nur mit Namen in „unvollstaendig“.
+    async teilnehmer(req, jahr) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const h = heute();
+      const heuteJahr = Number(h.slice(0, 4));
+      const j = jahr ?? heuteJahr;
+      const daten = await lade();
+      const alleKonten = await konten.alleBenutzer();
+      const alle = alleKonten.filter((b) => !fehlenStammdaten(b));
+      const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+      const jahre = new Set([heuteJahr]);
+      const liste = [];
+      for (const b of alle) {
+        const ctx = kontext(b, daten, namen);
+        jahreVon(ctx).forEach((x) => jahre.add(x));
+        if (b.eintritt > `${j}-12-31`) continue; // im gewählten Jahr noch nicht dabei
+        const wochen = kalenderJahr(ctx, j).map((w) => ({ ...w, jahr: j }));
+        const imJahr = statistikAus(ctx, wochen);
+        const perfekt = wochen.filter((w) => w.status === 'perfekt');
+        const wp = perfekt.reduce((n, w) => n + w.wp, 0);
+        const q = j > heuteJahr ? 0 : quote({ wertpunkte: wp, eintritt: b.eintritt, stichtag: j < heuteJahr ? `${j}-12-31` : h }).quote;
+        const beglaubigt = perfekt.filter((w) => w.bestaetigtVon).length;
+        liste.push({
+          id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, ich: b.id === ich.id,
+          // Felder für vergebeTitel (§ 12, § 12a)
+          quote: q, beglaubigt, statistik: { klasseA: imJahr.klasseA, wpGesamt: wp },
+          kennzahlen: {
+            perfekt: perfekt.length, klasseA: imJahr.klasseA, wp, quote: q, beglaubigt,
+            // laufende Serie über den Jahreswechsel hinweg; für vergangene Jahre die Serie am Jahresende
+            serie: j === heuteJahr ? statistikAus(ctx).aktuelleSerie : imJahr.aktuelleSerie,
+            besteSerie: imJahr.besteSerie,
+          },
+          wochen: wochen.map((w) => ({
+            kw: w.kw, monat: w.monat, montag: w.tage[0], tage: w.tage, tagesstatus: w.tagesstatus,
+            status: w.status, klasse: w.klasse, wp: w.wp, angekuendigt: ctx.angekuendigt.has(w.tage[0]), beglaubigt: w.bestaetigtVon,
+          })),
+        });
+      }
+      vergebeTitel(liste, { nurMitPunkten: true });
+      liste.sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt
+        || b.statistik.wpGesamt - a.statistik.wpGesamt || a.name.localeCompare(b.name, 'de'));
+      return {
+        jahr: j, heute: h, aktuell: montagVon(h), jahre: [...jahre].sort((a, b) => a - b),
+        teilnehmer: liste.map(({ quote: _q, beglaubigt: _b, statistik: _s, geschlecht: _g, ...t }) => t),
+        unvollstaendig: alleKonten.filter(fehlenStammdaten).map((b) => ({ name: b.name, ich: b.id === ich.id })).sort((x, y) => x.name.localeCompare(y.name, 'de')),
+      };
     },
 
     // Profile aller echten Spieler für Erfolge und Abzeichen; ich = Kurz-ID des Angemeldeten

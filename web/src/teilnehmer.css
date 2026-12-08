@@ -1,0 +1,83 @@
+/* Teilnehmer-Übersicht: Grid auf breiten Bildschirmen, Karten mit Wochenleiste auf schmalen.
+   Farben wie in der Jahresübersicht: Büro grün (Klasse A), Entsendung blau (Klasse B),
+   Homeoffice sandfarben (verfehlt), Feiertag violett, gestreift = offen / Zukunft. */
+
+.w-a { background: #1f6f5c; box-shadow: inset 0 0 0 2px #e0ae3e; }
+.w-b { background: #2f6fd1; box-shadow: inset 0 0 0 2px #9aa6bd; }
+.w-verfehlt { background: #e8e1cf; }
+.w-feiertag { background: #c97bb8; }
+.w-offen { background: repeating-linear-gradient(45deg, #f3efe5 0 3px, #ebe5d6 3px 6px); }
+
+.tn-legende .leg { cursor: default; }
+.tn-legende i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; position: relative; }
+.tn-leg-siegel { background: radial-gradient(circle at 35% 30%, #d9534a, #8f1f1a 70%); border-radius: 50% !important; box-shadow: 0 0 0 1.5px #e0ae3e; width: 9px !important; height: 9px !important; }
+.tn-leg-angekuendigt { background: #e8e1cf; }
+.tn-leg-angekuendigt::after, .tn-angekuendigt { content: ''; position: absolute; left: 0; top: 0; border-style: solid; border-width: 6px 6px 0 0; border-color: #f3d27a transparent transparent transparent; }
+.tn-leg-aktuell { background: transparent; box-shadow: 0 0 0 2px var(--rot); }
+
+/* Wochenzelle (gemeinsam für Grid und Karten) */
+.tn-zelle { position: relative; display: block; width: 100%; min-width: 0; height: 20px; padding: 0; border: 0; border-radius: 3px; cursor: pointer; font: inherit; transition: transform .12s; }
+.tn-zelle:hover, .tn-zelle:focus-visible { transform: scale(1.25); z-index: 2; outline: none; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.tn-zelle.aktuell { outline: 2px solid var(--rot); outline-offset: 1px; }
+.tn-zelle.gewaehlt { outline: 2px solid var(--navy); outline-offset: 2px; z-index: 1; }
+.tn-siegel { position: absolute; right: 1px; bottom: 1px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9534a, #8f1f1a 70%); box-shadow: 0 0 0 1px #e0ae3e; }
+
+.tn-rang { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 99px; background: var(--navy); color: var(--gold-hell); font: 700 12px var(--sans); }
+.tn-name-text { display: grid; min-width: 0; line-height: 1.2; }
+.tn-name-text strong { color: var(--navy); overflow-wrap: anywhere; }
+.tn-titel { font-size: 11px; color: var(--grau); display: inline-flex; gap: 3px; align-items: center; overflow-wrap: anywhere; }
+.tn-titel.meister { color: var(--gold); font-weight: 700; }
+.tn-hinweis-zeile { display: flex; gap: 6px; align-items: center; margin-top: 6px; font: 600 14px var(--sans); color: var(--tinte); }
+.tn-akte { margin-top: 12px; }
+
+/* Grid: nur auf breiten Bildschirmen */
+.tn-grid-ansicht { display: none; }
+.tn-grid { display: grid; gap: 2px; }
+.tn-zeile { display: grid; grid-template-columns: 190px repeat(var(--wochen), minmax(0, 1fr)) repeat(var(--kennzahlen), 44px); gap: 2px; align-items: center; min-height: 34px; border-radius: 4px; }
+.tn-zeile.ich { background: rgba(201,150,46,.12); }
+.tn-kopfzeile { min-height: 34px; padding-top: 16px; align-items: end; font-size: 11px; color: var(--grau); }
+.tn-name { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 2px 6px 2px 2px; font-size: 14px; }
+.tn-kopfzeile .tn-name { font-weight: 600; }
+.tn-kw { position: relative; display: grid; text-align: center; line-height: 14px; min-height: 14px; min-width: 0; }
+.tn-kw.aktuell .tn-kw-nr { color: var(--rot); font-weight: 700; }
+.tn-monat { position: absolute; left: 0; bottom: 100%; white-space: nowrap; line-height: 14px; }
+.tn-kz { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; padding-right: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.tn-kopfzeile .tn-kz { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; cursor: help; }
+.kz-quote { font-weight: 700; color: var(--navy); }
+.tn-kz .siegel { margin-right: 4px; }
+.tn-zelle-huelle { min-width: 0; }
+
+/* Karten: schmale Bildschirme */
+.tn-karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.tn-karte { min-width: 0; border: 1px solid var(--linie); border-radius: 8px; padding: 12px; background: var(--papier); display: grid; gap: 10px; }
+.tn-karte.ich { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.tn-karte-kopf { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.tn-kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.tn-kennzahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 4px 6px; min-width: 0; }
+.tn-kennzahlen dt { font-size: 11px; color: var(--grau); }
+.tn-kennzahlen dd { margin: 0; font: 700 17px var(--serif); color: var(--navy); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tn-leiste { display: grid; grid-template-columns: 22px repeat(14, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.tn-q { grid-column: 1; font-size: 10px; color: var(--grau); }
+.tn-leiste .tn-zelle { height: auto; aspect-ratio: 1; }
+.tn-karte .akte-tage { gap: 4px; }
+.tn-karte .akte-tag { padding: 8px 2px; font-size: 11px; overflow-wrap: anywhere; min-width: 0; }
+
+/* Unvollständige Konten */
+.tn-unvollstaendig ul { margin: 0 0 12px; padding-left: 20px; columns: 2 220px; }
+.tn-unvollstaendig li { overflow-wrap: anywhere; }
+.tn-unvollstaendig li.ich { font-weight: 700; }
+.tn-unvollstaendig h3 .mdi { vertical-align: -2px; }
+
+@media (min-width: 1200px) {
+  /* Breiter als der übrige Inhalt, damit 53 Wochen gut lesbar bleiben – ohne über den Bildschirm hinauszuragen */
+  .blatt.teilnehmer { --breite: min(1440px, calc(100vw - 48px)); width: var(--breite); max-width: none; margin-left: calc((100% - var(--breite)) / 2); margin-right: 0; }
+  .tn-grid-ansicht { display: block; }
+  .tn-karten { display: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .w-verfehlt, :root:not([data-theme="light"]) .tn-leg-angekuendigt { background: #3a4560; }
+  :root:not([data-theme="light"]) .w-offen { background: repeating-linear-gradient(45deg, #1c2640 0 3px, #222d4a 3px 6px); }
+  :root:not([data-theme="light"]) .tn-name-text strong, :root:not([data-theme="light"]) .kz-quote, :root:not([data-theme="light"]) .tn-kennzahlen dd { color: #f3d27a; }
+}
+@media (prefers-reduced-motion: reduce) { .tn-zelle { transition: none; } }

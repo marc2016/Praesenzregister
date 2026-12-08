@@ -34,7 +34,9 @@ test('nach der Anmeldung: nur echte Spieler, eigenes Jahr, echter Präsenzmeiste
   await expect(page.getByLabel('Ehrentafel')).not.toContainText('Kollege');
   const person = page.getByRole('combobox', { name: 'Person' });
   await expect(person).toHaveValue('selbst');
-  await expect(person.locator('option')).toHaveCount(1);
+  // Dahinter nur echte Spieler (andere Tests legen gleichzeitig Konten an), keine Beispiele
+  await expect(person.locator('option').first()).toHaveText(`${ich.name} (Logbuch)`);
+  await expect(person.locator('option', { hasText: 'Kollege' })).toHaveCount(0);
   await expect(page.getByText('Beispieldaten')).toHaveCount(0);
 
   await oeffneReiter(page, 'Erfolge');

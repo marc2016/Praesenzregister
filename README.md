@@ -43,15 +43,22 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 | `shared/statistik.js` | Serien (§ 13a), Zählungen, automatische Erfolgsprüfung |
 | `shared/kalender.js` | Kalenderwochen und Wochenwertung (Beispieldaten nur für die Tests) |
 | `server/index.js` | Node.js-Server ohne Abhängigkeiten, API + statische Auslieferung |
-| `web/src/` | React-App (`main.jsx`, `Jahresuebersicht.jsx`) und Styles |
+| `web/src/` | React-App (`main.jsx`, `Jahresuebersicht.jsx`, `Teilnehmer.jsx`) und Styles (`app.css`, `teilnehmer.css`) |
 | `shared/icons.js` | Material Design Icons (Pictogrammers, Apache 2.0) als SVG-Pfade, erzeugt mit `npm run icons` aus `@mdi/js` |
 | `web/public/logo.svg` | Logo: fünf Säulen, Montag bis Freitag |
 
 ## API
 
 - `GET /api/konfig` – `{ beispieldaten }`, im Betrieb immer `false`
-- `GET /api/personen` – leer (Beispielspieler gibt es nur in den Tests)
-- `GET /api/kalender?person=ich&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche; `person=selbst` liefert das eigene Jahr aus dem Logbuch (Anmeldung nötig)
+- `GET /api/personen` – angemeldet: alle echten Spieler mit vollständigen Stammdaten (`id` = Kurz-ID, `name`, `geschlecht`, `bundesland`, `eintritt`);
+  ohne Anmeldung eine leere Liste (Status 200, dient auch als Healthcheck). Mit `BEISPIELDATEN=1` zusätzlich die Beispielspieler.
+- `GET /api/kalender?person=selbst&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche, dazu `jahr` und `jahre` (wählbar: vom Eintritt
+  bzw. ersten Eintrag bis heute). `person=selbst` = eigenes Jahr, `person=<Kurz-ID>` = Kalender eines anderen Spielers.
+  Nur angemeldet (sonst 401), unbekannter Spieler 404, ungültiges Jahr 400. Ohne `jahr` gilt das laufende Jahr.
+- `GET /api/teilnehmer?jahr=2026` – Übersicht aller Teilnehmer (nur angemeldet, sonst 401): je Spieler `id`, `name`, `titel`, `istMeister`, `ich`,
+  `kennzahlen` (`perfekt`, `klasseA`, `wp`, `quote`, `serie`, `besteSerie`, `beglaubigt`) und `wochen` (je KW `status`
+  perfekt/verfehlt/neutral/offen, `klasse`, `wp`, `angekuendigt`, `beglaubigt` = Name oder `null`, `tagesstatus`), sortiert nach Quote (§ 11, § 12).
+  Dazu `unvollstaendig` (Konten ohne Stammdaten, nur Name), `jahre`, `heute` und `aktuell` (Montag der laufenden Woche).
 - `GET /api/logbuch` – eigener Stand: heute, Wochen im Nachtrag-Zeitraum, Statistik (ohne Anmeldung `{ angemeldet: false }`)
 - `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
 - `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
@@ -64,7 +71,9 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 
 Angemeldete Spieler checken im Reiter *Logbuch* für heute ein („Im Büro“ oder „Auf Entsendung“) und können
 Tage nachtragen. Jeder vergangene Arbeitstag ohne Eintrag gilt als Homeoffice, Feiertage kommen aus dem Bundesland.
-Die Jahresübersicht zeigt angemeldeten Spielern ihr eigenes Jahr aus dem Logbuch. Einträge liegen in `data/logbuch.json`.
+Die Jahresübersicht zeigt angemeldeten Spielern ihr eigenes Jahr aus dem Logbuch (vorausgewählt) und in der Auswahl
+die vollständigen Kalender aller anderen Spieler; über die Jahres-Auswahl lassen sich frühere Jahre ansehen.
+Einträge liegen in `data/logbuch.json`.
 
 | Variable | Zweck |
 | --- | --- |
@@ -84,7 +93,23 @@ alles kommt aus echten Konten und dem Logbuch.
 **Erfolge und Abzeichen** zeigen die echten Spieler aus dem Logbuch, das eigene Profil ist vorausgewählt.
 Die Ehrentafel zeigt den echten Präsenzmeister. Den Titel Präsenzmeister trägt die beste Quote
 unter den echten Spielern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
-(die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht.
+(die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht, denn ohne Bundesland
+gibt es keine Feiertage und damit keine Wertung; sobald die Stammdaten ergänzt sind, erscheinen sie sofort
+(die App holt die Profile bei jedem Reiterwechsel neu). Auf der Seite *Teilnehmer* stehen sie unter „Stammdaten fehlen“.
+
+## Teilnehmer
+
+Der Reiter *Teilnehmer* zeigt angemeldeten Spielern alle Teilnehmer eines Jahres, sortiert nach Quote:
+
+- **Breite Bildschirme (ab 1200 px):** ein Grid mit einer Zeile je Teilnehmer und einer Spalte je Kalenderwoche.
+  Die Zellen sind farbig nach Wertung (Klasse A grün mit Goldrand, Klasse B blau, verfehlt sandfarben,
+  Feiertagswoche violett, offen bzw. Zukunft gestreift), mit Siegel für beglaubigte und Ecke für angekündigte Wochen;
+  die laufende Woche ist rot umrandet. Rechts die Kennzahlen: Quote, WP, Perfekte Wochen, davon Klasse A, laufende
+  und beste Serie, Beglaubigungen. Ein Klick auf eine Zelle öffnet die Wochenakte mit den fünf Tagen.
+- **Schmale Bildschirme:** je Teilnehmer eine Karte mit Kennzahlen und einer Wochenleiste, die nach Quartalen umbricht
+  (eine Zeile je Quartal). Nichts scrollt seitlich.
+
+Darunter stehen Konten ohne vollständige Stammdaten („Stammdaten fehlen“). Beispielspieler erscheinen hier nicht.
 
 ## Errungenschaften
 
