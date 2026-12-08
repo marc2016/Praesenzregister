@@ -69,7 +69,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
     }
     for (const e of KATALOG) {
       for (const v of nachher.errungenschaften[e.id].verliehen) {
-        if (!alt.has(`errungenschaft:${e.id}:${v.schluessel}`)) neu.push({ art: 'errungenschaft', id: e.id, name: e.name, icon: e.icon, farbe: e.farbe, text: v.label, anzahl: nachher.errungenschaften[e.id].anzahl });
+        if (!alt.has(`errungenschaft:${e.id}:${v.schluessel}`)) neu.push({ art: 'errungenschaft', id: e.id, name: e.name, icon: e.icon, farbe: e.farbe, text: v.label, schluessel: v.schluessel, anzahl: nachher.errungenschaften[e.id].anzahl });
       }
     }
     return neu;

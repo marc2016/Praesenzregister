@@ -135,9 +135,16 @@ test.describe('Oberfläche', () => {
     await expect(page.locator('.zuletzt-liste li').first()).toBeVisible();
     const monatsziel = page.locator('.errungenschaft').filter({ hasText: 'Monatsziel' });
     await expect(monatsziel.locator('.zaehlmarke.an')).toHaveText('×4');
+    // Plaketten: Stufen zeigen die höchste erreichte Stufe, Kommendes ist grau
+    const veteran = page.locator('.errungenschaft').filter({ hasText: 'Büroveteran' }).locator('.plakette');
+    await expect(veteran).toHaveClass(/verdient/);
+    await expect(veteran.locator('text')).toHaveText('100');
+    await expect(page.locator('.errungenschaft').filter({ hasText: 'Adventsendspurt' }).locator('.plakette')).toHaveClass(/gesperrt/);
+    await expect(monatsziel.locator('.plakette text')).toHaveText('DEZ 2026');
     await monatsziel.click();
     const urkunde = page.getByRole('dialog', { name: 'Monatsziel' });
     await expect(urkunde).toContainText('4× verliehen');
     await expect(urkunde.locator('.verleihungen li')).toHaveCount(4);
+    await expect(urkunde.locator('.verleihungen .plakette.verdient')).toHaveCount(4);
   });
 });

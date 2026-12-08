@@ -88,8 +88,13 @@ Neben den 50 Erfolgen (§ 13) und den Mini-Erfolgen gibt es Errungenschaften nac
   Sie werden vorher mit „ab …“ angekündigt. Wer sie verpasst hat, sieht sie danach nicht mehr.
 - **Auszeichnungen mit Stufen**: z. B. *Büroveteran* mit 25, 50, 100 … Bürotagen.
 
-Jede Errungenschaft zeigt einen Fortschrittsring und kann mehrfach verdient werden, mit Zähler und
-Datum jeder Verleihung. Gesperrte Erfolge zeigen ihren Fortschritt („1 / 2“). Wer im Logbuch etwas Neues
+Jede Errungenschaft ist eine eigene Plakette (`shared/plakette.js`):
+- Monats-Challenges sind Münzen mit Monat und Jahr auf dem Band.
+- Limitierte Auszeichnungen sind Sechsecke mit dem Jahr.
+- Stufen sind Wappenschilde mit der Zielzahl. Ihr Rand steigt von Bronze über Silber und Gold bis Platin.
+
+Noch nicht verdiente Plaketten sind grau und zeigen ihren Fortschritt. Jede kann mehrfach verdient werden,
+mit Zähler und Datum jeder Verleihung. Gesperrte Erfolge zeigen ihren Fortschritt („1 / 2“). Wer im Logbuch etwas Neues
 verdient, bekommt sofort eine Urkunde („Neu verdient“). Die laufenden Monats-Challenges stehen im Logbuch.
 
 ### Eigene Errungenschaft hinzufügen
@@ -116,6 +121,7 @@ dauerhaft({
   `reineWochen`, `beglaubigteWochen`, `angekuendigtGeschafft`, `gegebeneBestaetigungen` und `ZAEHLT.bueroAm(1–5)`.
   Alternativ eine eigene Funktion `(basis) => [Datum, …]`.
 - **ziel**: Bei Monats-Challenges geht auch eine Funktion `({ vorher }) => Zahl`. `vorher` ist der Wert des Vormonats.
+- **farbe**: Farbe der Plakette. Optional `band: 'Text'` für das Band einer limitierten Auszeichnung (Standard: das Jahr).
 - **icon**: Name aus der [MDI-Bibliothek](https://pictogrammers.com/library/mdi/). Danach `npm run icons` und `npm run build`.
 
 Vergeben wird automatisch aus dem Logbuch, auch rückwirkend für alle bisherigen Einträge.

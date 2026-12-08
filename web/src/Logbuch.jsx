@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Icon from './Icon.jsx';
-import { MonatsRinge, NeuVerdient } from './Errungenschaften.jsx';
+import { MonatsChallenges, NeuVerdient } from './Errungenschaften.jsx';
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -120,7 +120,7 @@ export default function Logbuch({ zuKonto }) {
         <div><span>{s.wpGesamt}</span>Wertpunkte</div>
       </div>
 
-      <MonatsRinge ergebnis={z.errungenschaften} />
+      <MonatsChallenges ergebnis={z.errungenschaften} />
 
       <div className="wochen-kopf">
         <button className="knopf zweit" aria-label="Vorige Woche" onClick={() => setIndex(wIndex - 1)} disabled={wIndex === 0}><Icon name="chevron-left" /></button>
