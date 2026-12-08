@@ -75,6 +75,7 @@ export default function Logbuch({ zuKonto }) {
   const h = z.heuteInfo;
   const wIndex = index ?? z.wochen.length - 1;
   const w = z.wochen[wIndex];
+  const teilBestaetigt = w.tage.filter((t) => t.bestaetigtVon).length; // § 14b: einzeln bestätigte Tage
   const s = z.statistik;
 
   return (
@@ -148,16 +149,17 @@ export default function Logbuch({ zuKonto }) {
         ))}
       </div>
       <Urteil w={w} />
-      {(w.angekuendigt || w.bestaetigtVon) && (
+      {(w.angekuendigt || w.bestaetigtVon || teilBestaetigt > 0) && (
         <p className="wochen-marken">
           {w.angekuendigt && <span className="wochen-marke"><Icon name="bullhorn" /> Angekündigt</span>}
           {w.bestaetigtVon && <span className="wochen-marke beglaubigt-marke"><Icon name="check-decagram" /> Beglaubigt von {w.bestaetigtVon}</span>}
+          {!w.bestaetigtVon && teilBestaetigt > 0 && <span className="wochen-marke beglaubigt-marke"><Icon name="check" /> {teilBestaetigt} von 5 Tagen bestätigt</span>}
         </p>
       )}
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
 
       <h3>Heute im Büro <span className="ref">§ 14b</span></h3>
-      <p className="hinweis">Wen hast du heute gesehen? Ein Tipp bestätigt den Tag. Sind alle fünf Tage einer Perfekten Woche bestätigt, ist die Woche beglaubigt.</p>
+      <p className="hinweis">Wen hast du heute gesehen? Ein Tipp bestätigt den Tag – jeder bestätigte Tag zählt für sich. Sind alle fünf Tage einer Perfekten Woche bestätigt, ist die ganze Woche beglaubigt.</p>
       {z.heuteImBuero?.length
         ? (
           <ul className="heute-liste">

@@ -101,10 +101,12 @@ test('Oberfläche: „Heute im Büro“ im Logbuch und Tage in der Wochenakte be
   await expect(akte.locator('.akte-tag').nth(1)).toContainText(b.konto.name);
   await expect(akte.locator('.akte-tag').nth(2)).toContainText(b.konto.name); // heute, aus dem Logbuch
   await expect(akte.getByRole('button', { name: /Mo 07\.12\. bestätigen/ })).toBeVisible();
+  await expect(akte).toContainText('2 von 5 Tagen einzeln bestätigt (§ 14b)');
 
   // A sieht die Bestätigungen in der eigenen Woche
   await a.page.goto('/#logbuch');
   await expect(a.page.locator('.woche-tage .akte-tag').nth(1)).toContainText(b.konto.name);
   await expect(a.page.locator('.woche-tage .akte-tag').nth(0).locator('.tag-bestaetigt')).toHaveCount(0);
+  await expect(a.page.locator('.wochen-marken')).toContainText('2 von 5 Tagen bestätigt');
   await a.page.close(); await b.page.close();
 });

@@ -32,7 +32,8 @@ const KENNZAHLEN = [
 ];
 
 function Zelle({ t, w, aktuell, gewaehlt, onWahl }) {
-  const text = `${t.name} · KW ${w.kw} · ${wertungText(w)}${w.beglaubigt ? ' · beglaubigt' : ''}${w.angekuendigt ? ' · angekündigt' : ''}`;
+  const tage = w.tagesbestaetigt?.filter(Boolean).length ?? 0; // § 14b: einzeln bestätigte Tage
+  const text = `${t.name} · KW ${w.kw} · ${wertungText(w)}${w.beglaubigt ? ' · beglaubigt' : tage ? ` · ${tage} von 5 Tagen bestätigt` : ''}${w.angekuendigt ? ' · angekündigt' : ''}`;
   return (
     <button type="button" className={`tn-zelle w-${wertung(w)}${aktuell ? ' aktuell' : ''}${gewaehlt ? ' gewaehlt' : ''}`}
       data-kw={w.kw} title={text} aria-label={text} aria-pressed={gewaehlt} onClick={() => onWahl(gewaehlt ? null : { id: t.id, kw: w.kw })}>
@@ -84,6 +85,7 @@ function Wochenakte({ t, w, onSchliessen, onBestaetigen, onTagBestaetigen }) {
         {w.status === 'verfehlt' && <>Keine Perfekte Woche</>}
         {w.status === 'offen' && <>Nicht gewertet (noch offen oder nicht beschäftigt)</>}
         {w.angekuendigt && <div className="tn-hinweis-zeile"><Icon name="bullhorn" /> Am Montag angekündigt (§ 15)</div>}
+        {!w.beglaubigt && w.tagesbestaetigt?.some(Boolean) && <div className="tn-hinweis-zeile"><Icon name="check" /> {w.tagesbestaetigt.filter(Boolean).length} von 5 Tagen einzeln bestätigt (§ 14b)</div>}
         {w.status === 'perfekt' && (w.beglaubigt
           ? <div className="beglaubigt"><span className="siegel"><Icon name="check" /></span>Beglaubigt durch {w.beglaubigt} · § 14a</div>
           : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll
