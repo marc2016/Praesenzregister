@@ -9,7 +9,7 @@ Ausgabe in 3d/:
   schluesselanhaenger.png        – Vorschau von oben
 
 Benötigt: pip install trimesh shapely svgpathtools fonttools mapbox_earcut matplotlib
-Aufruf:   python3 scripts/schluesselanhaenger.py [vier|kranz]   (Sterne um den Würfel-Fünfer)
+Aufruf:   python3 scripts/schluesselanhaenger.py [kranz|vier]   (Sterne um den Würfel-Fünfer)
 """
 import math
 import sys
@@ -134,7 +134,7 @@ def raute(x):
 # Mitte: Würfel-Fünfer genau im Zentrum, Sterne drumherum.
 # VARIANTE 'vier'  = vier Sterne oben, rechts, unten, links
 #          'kranz' = Kranz aus vielen kleinen Sternen
-VARIANTE = sys.argv[1] if len(sys.argv) > 1 else 'vier'
+VARIANTE = sys.argv[1] if len(sys.argv) > 1 else 'kranz'
 WUERFEL = 1.25  # Felder 10 → 12,5 Einheiten (≈ 5,3 mm), Raster wie im Logo
 
 

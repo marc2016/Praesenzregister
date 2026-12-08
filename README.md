@@ -276,5 +276,5 @@ darauf das Logo 0,8 mm erhaben in Gold.
 - `schluesselanhaenger-basis.stl` / `schluesselanhaenger-logo.stl` – die Teile einzeln
 - Ohne Mehrfarb-Einheit: beide STL zusammen als ein Objekt laden und bei **3,2 mm** einen Filamentwechsel einfügen
 
-Neu erzeugen: `python3 scripts/schluesselanhaenger.py` (vier Sterne um den Würfel-Fünfer) oder
-`python3 scripts/schluesselanhaenger.py kranz` (Kranz aus 14 kleinen Sternen).
+Neu erzeugen: `python3 scripts/schluesselanhaenger.py` (Kranz aus 14 kleinen Sternen um den Würfel-Fünfer) oder
+`python3 scripts/schluesselanhaenger.py vier` (vier Sterne oben, rechts, unten, links).
