@@ -5,7 +5,7 @@ test('Erfolge: eigenes Profil vorausgewählt, Freischaltungen aus dem Logbuch', 
   const ich = await neuesKonto(page);
   await perfekteWoche(page);
   await page.goto('/#erfolge');
-  const wahl = page.getByRole('combobox', { name: 'Spieler' });
+  const wahl = page.getByRole('combobox', { name: 'Mitglied' });
   await expect(wahl).toHaveValue(ich.id.slice(0, 8));
   await expect(page.locator('.hinweis').first()).toContainText(`${ich.name}: 2 von 50 Erfolgen verliehen (aus dem Logbuch)`);
   await expect(page.locator('.erfolg.frei').filter({ hasText: 'Grundsteinlegung' })).toHaveCount(1);
@@ -41,7 +41,7 @@ test('ohne Logbuch-Einträge: keine Erfolge, kein Präsenzmeister-Titel', async 
   const { ich: id, profile } = await (await page.request.get('/api/profile')).json();
   const p = profile.find((x) => x.id === id);
   expect(id).toBe(ich.id.slice(0, 8));
-  expect(p).toMatchObject({ erfolge: [], quote: 0, istMeister: false, titel: 'Spielerin', beispiel: false });
+  expect(p).toMatchObject({ erfolge: [], quote: 0, istMeister: false, titel: 'Mitglied', beispiel: false });
 });
 
 test('Konto ohne Stammdaten erscheint nicht in den Profilen', async ({ page }) => {

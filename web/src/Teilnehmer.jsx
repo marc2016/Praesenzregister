@@ -1,4 +1,4 @@
-// Übersicht aller Teilnehmer: Wertung je Kalenderwoche und Kennzahlen je Spieler.
+// Übersicht aller Teilnehmer: Wertung je Kalenderwoche und Kennzahlen je Mitglied.
 // Breite Bildschirme: Grid (Zeilen = Teilnehmer, Spalten = Kalenderwochen).
 // Schmale Bildschirme: je Teilnehmer eine Karte mit einer Wochenleiste, die nach Quartalen umbricht –
 // so muss auf dem Handy nichts seitlich gescrollt werden.
@@ -162,7 +162,7 @@ export default function Teilnehmer({ konto, zuKonto }) {
   const [fehler, setFehler] = useState('');
   const [wahl, setWahl] = useState(null); // { id, kw }
 
-  // § 14a: Perfekte Woche eines anderen Spielers beglaubigen, danach Übersicht neu laden (Auswahl bleibt)
+  // § 14a: Perfekte Woche eines anderen Mitglieds beglaubigen, danach Übersicht neu laden (Auswahl bleibt)
   const bestaetige = async (t, w) => {
     await api('/api/logbuch/bestaetigen', { benutzer: t.id, montag: w.montag });
     setDaten(await api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`));
@@ -198,7 +198,7 @@ export default function Teilnehmer({ konto, zuKonto }) {
           </div>
         )}
       </div>
-      <p className="hinweis">Alle Spieler mit vollständigen Stammdaten, sortiert nach Quote (§ 11, bei Gleichstand § 12). Eine Woche antippen für die Einzelheiten.</p>
+      <p className="hinweis">Alle Mitglieder mit vollständigen Stammdaten, sortiert nach Quote (§ 11, bei Gleichstand § 12). Eine Woche antippen für die Einzelheiten.</p>
       {fehler && <p className="meldung fehler">{fehler}</p>}
       {!daten && !fehler && <div className="laden">Register wird aufgeschlagen …</div>}
       {daten && (

@@ -187,7 +187,7 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
       {anmeldeseite && (
         <>
           <h2>Willkommen im Präsenzregister</h2>
-          <p className="hinweis">Das Register führt nur angemeldete Spielerinnen und Spieler. Bitte melde dich an oder registriere dich.</p>
+          <p className="hinweis">Das Register führt nur angemeldete Mitglieder. Bitte melde dich an oder registriere dich.</p>
         </>
       )}
       <div className="umschalter">

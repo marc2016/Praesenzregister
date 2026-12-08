@@ -29,7 +29,7 @@ PW_WORKERS=8 npm test             # mehr Worker
 npm test -- --project=desktop konto   # Auswahl
 ```
 
-Der Haupt-Testserver startet mit `BEISPIELDATEN=1` und hat damit drei Beispielspieler.
+Der Haupt-Testserver startet mit `BEISPIELDATEN=1` und hat damit drei Beispielmitglieder.
 Der zweite Testserver läuft ohne diese Einstellung, also wie im Docker-Image (`tests/e2e/ohne-beispiele.spec.js`).
 Passkeys werden über einen virtuellen WebAuthn-Authenticator (Chromium) getestet.
 Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-attrappe.js`).
@@ -50,12 +50,12 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 ## API
 
 - `GET /api/konfig` – `{ beispieldaten }`, im Betrieb immer `false`
-- `GET /api/personen` – angemeldet: alle echten Spieler mit vollständigen Stammdaten (`id` = Kurz-ID, `name`, `geschlecht`, `bundesland`, `eintritt`);
-  ohne Anmeldung eine leere Liste (Status 200, dient auch als Healthcheck). Mit `BEISPIELDATEN=1` zusätzlich die Beispielspieler.
+- `GET /api/personen` – angemeldet: alle echten Mitglieder mit vollständigen Stammdaten (`id` = Kurz-ID, `name`, `geschlecht`, `bundesland`, `eintritt`);
+  ohne Anmeldung eine leere Liste (Status 200, dient auch als Healthcheck). Mit `BEISPIELDATEN=1` zusätzlich die Beispielmitglieder.
 - `GET /api/kalender?person=selbst&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche, dazu `jahr` und `jahre` (wählbar: vom Eintritt
-  bzw. ersten Eintrag bis heute). `person=selbst` = eigenes Jahr, `person=<Kurz-ID>` = Kalender eines anderen Spielers.
-  Nur angemeldet (sonst 401), unbekannter Spieler 404, ungültiges Jahr 400. Ohne `jahr` gilt das laufende Jahr.
-- `GET /api/teilnehmer?jahr=2026` – Übersicht aller Teilnehmer (nur angemeldet, sonst 401): je Spieler `id`, `name`, `titel`, `istMeister`, `ich`,
+  bzw. ersten Eintrag bis heute). `person=selbst` = eigenes Jahr, `person=<Kurz-ID>` = Kalender eines anderen Mitglieds.
+  Nur angemeldet (sonst 401), unbekanntes Mitglied 404, ungültiges Jahr 400. Ohne `jahr` gilt das laufende Jahr.
+- `GET /api/teilnehmer?jahr=2026` – Übersicht aller Teilnehmer (nur angemeldet, sonst 401): je Mitglied `id`, `name`, `titel`, `istMeister`, `ich`,
   `kennzahlen` (`perfekt`, `klasseA`, `wp`, `quote`, `serie`, `besteSerie`, `beglaubigt`) und `wochen` (je KW `status`
   perfekt/verfehlt/neutral/offen, `klasse`, `wp`, `angekuendigt`, `beglaubigt` = Name oder `null`, `tagesstatus`), sortiert nach Quote (§ 11, § 12).
   Dazu `unvollstaendig` (Konten ohne Stammdaten, nur Name), `jahre`, `heute` und `aktuell` (Montag der laufenden Woche).
@@ -63,16 +63,16 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
 - `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
-- `GET /api/profile` – echte Spieler aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
+- `GET /api/profile` – echte Mitglieder aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
 - `GET /api/konto` – eigenes Konto, mit `admin: true | false` (siehe *Verwaltung (Admin)*)
 - `/api/admin/…` – Verwaltung, nur für Admins (siehe unten)
 
 ## Logbuch (§ 14)
 
-Angemeldete Spieler checken im Reiter *Logbuch* für heute ein („Im Büro“ oder „Auf Entsendung“) und können
+Angemeldete Mitglieder checken im Reiter *Logbuch* für heute ein („Im Büro“ oder „Auf Entsendung“) und können
 Tage nachtragen. Jeder vergangene Arbeitstag ohne Eintrag gilt als Homeoffice, Feiertage kommen aus dem Bundesland.
-Die Jahresübersicht zeigt angemeldeten Spielern ihr eigenes Jahr aus dem Logbuch (vorausgewählt) und in der Auswahl
-die vollständigen Kalender aller anderen Spieler; über die Jahres-Auswahl lassen sich frühere Jahre ansehen.
+Die Jahresübersicht zeigt angemeldeten Mitgliedern ihr eigenes Jahr aus dem Logbuch (vorausgewählt) und in der Auswahl
+die vollständigen Kalender aller anderen Mitglieder; über die Jahres-Auswahl lassen sich frühere Jahre ansehen.
 Einträge liegen in `data/logbuch.json`.
 
 | Variable | Zweck |
@@ -87,19 +87,19 @@ Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, g
 Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
 Woche, verfällt das Siegel. Bestätigen geht auch im Reiter *Teilnehmer*: Woche antippen → *Bestätigen*. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
 
-**Anmeldung nötig:** Ohne Anmeldung zeigt die App nur die Anmeldeseite. Es gibt keine Beispielspieler,
+**Anmeldung nötig:** Ohne Anmeldung zeigt die App nur die Anmeldeseite. Es gibt keine Beispielmitglieder,
 alles kommt aus echten Konten und dem Logbuch.
 
-**Erfolge und Abzeichen** zeigen die echten Spieler aus dem Logbuch, das eigene Profil ist vorausgewählt.
+**Erfolge und Abzeichen** zeigen die echten Mitglieder aus dem Logbuch, das eigene Profil ist vorausgewählt.
 Die Ehrentafel zeigt den echten Präsenzmeister. Den Titel Präsenzmeister trägt die beste Quote
-unter den echten Spielern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
-(die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht, denn ohne Bundesland
+unter den echten Mitgliedern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
+(die ersten 8 Zeichen der Konto-ID). Mitglieder ohne vollständige Stammdaten erscheinen nicht, denn ohne Bundesland
 gibt es keine Feiertage und damit keine Wertung; sobald die Stammdaten ergänzt sind, erscheinen sie sofort
 (die App holt die Profile bei jedem Reiterwechsel neu). Auf der Seite *Teilnehmer* stehen sie unter „Stammdaten fehlen“.
 
 ## Teilnehmer
 
-Der Reiter *Teilnehmer* zeigt angemeldeten Spielern alle Teilnehmer eines Jahres, sortiert nach Quote:
+Der Reiter *Teilnehmer* zeigt angemeldeten Mitgliedern alle Teilnehmer eines Jahres, sortiert nach Quote:
 
 - **Breite Bildschirme (ab 1200 px):** ein Grid mit einer Zeile je Teilnehmer und einer Spalte je Kalenderwoche.
   Die Zellen sind farbig nach Wertung (Klasse A grün mit Goldrand, Klasse B blau, verfehlt sandfarben,
@@ -109,7 +109,7 @@ Der Reiter *Teilnehmer* zeigt angemeldeten Spielern alle Teilnehmer eines Jahres
 - **Schmale Bildschirme:** je Teilnehmer eine Karte mit Kennzahlen und einer Wochenleiste, die nach Quartalen umbricht
   (eine Zeile je Quartal). Nichts scrollt seitlich.
 
-Darunter stehen Konten ohne vollständige Stammdaten („Stammdaten fehlen“). Beispielspieler erscheinen hier nicht.
+Darunter stehen Konten ohne vollständige Stammdaten („Stammdaten fehlen“). Beispielmitglieder erscheinen hier nicht.
 
 ## Errungenschaften
 
@@ -260,9 +260,9 @@ Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 3. Client-ID und ein neu erzeugtes Client-Secret als `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` setzen,
    z. B. `docker run … -e GITHUB_CLIENT_ID=… -e GITHUB_CLIENT_SECRET=…`.
 
-Neue Spieler legen so ohne Passwort ein Konto an und ergänzen danach Geschlecht, Bundesland und Eintritt.
+Neue Mitglieder legen so ohne Passwort ein Konto an und ergänzen danach Geschlecht, Bundesland und Eintritt.
 Gibt es schon ein Konto mit derselben bestätigten E-Mail-Adresse, wird es mit GitHub verknüpft;
-angemeldete Spieler können GitHub im Konto auch selbst verknüpfen.
+angemeldete Mitglieder können GitHub im Konto auch selbst verknüpfen.
 
 Passkeys funktionieren nur über HTTPS (oder `localhost`). Hinter einem Reverse Proxy bitte
 `X-Forwarded-Proto` und `X-Forwarded-Host` setzen oder `RP_ID`/`ORIGIN` angeben.

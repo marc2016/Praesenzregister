@@ -14,7 +14,7 @@ test.describe('Erfolge', () => {
 
   test('Hinweis und Freischaltungen passen zum Profil, Spielerwechsel', async ({ page, request }) => {
     const profile = (await (await request.get('/api/profile')).json()).profile.filter((p) => p.beispiel);
-    const spieler = page.getByRole('combobox', { name: 'Spieler' });
+    const spieler = page.getByRole('combobox', { name: 'Mitglied' });
     for (const p of profile) {
       await spieler.selectOption(p.id);
       await expect(page.locator('.hinweis').first()).toContainText(`${p.name}: ${p.erfolge.length} von 50 Erfolgen verliehen`);
@@ -67,7 +67,7 @@ test.describe('Abzeichen', () => {
     await expect(page.getByRole('img', { name: 'Abzeichen von Ich' })).toBeVisible();
     await expect(page.locator('.code-feld code').first()).toHaveText(`${baseURL}/b/ich`);
     await expect(page.locator('.code-feld code').nth(1)).toContainText(`<img src="${baseURL}/b/ich.svg"`);
-    await page.getByRole('combobox', { name: 'Spieler' }).selectOption('kollege');
+    await page.getByRole('combobox', { name: 'Mitglied' }).selectOption('kollege');
     await expect(page.getByRole('img', { name: 'Abzeichen von Kollege' })).toBeVisible();
     await expect(page.locator('.code-feld code').first()).toHaveText(`${baseURL}/b/kollege`);
   });

@@ -1,4 +1,4 @@
-// Spielerprofil: Erfolge, Mini-Erfolge (mit Zähler, § 13c), Kennzahlen und Titel.
+// Mitgliedsprofil: Erfolge, Mini-Erfolge (mit Zähler, § 13c), Kennzahlen und Titel.
 // Solange das Logbuch nicht freigeschaltet ist, aus den Beispieldaten berechnet.
 import { demoKalender, DEMO_PERSONEN } from './kalender.js';
 import { berechneStatistik } from './statistik.js';
@@ -60,7 +60,7 @@ export function vergebeTitel(profile, { nurMitPunkten = false } = {}) {
   const kandidaten = profile.filter((p) => !nurMitPunkten || p.quote > 0);
   const spitze = [...kandidaten].sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt || b.statistik.wpGesamt - a.statistik.wpGesamt)[0];
   for (const p of profile) {
-    p.titel = p === spitze ? titel('praesenzmeister', p.geschlecht) : ({ m: 'Spieler', w: 'Spielerin', d: 'Spieler:in' }[p.geschlecht] ?? 'Spieler:in');
+    p.titel = p === spitze ? titel('praesenzmeister', p.geschlecht) : 'Mitglied';
     p.istMeister = p === spitze;
   }
   return profile;

@@ -221,7 +221,7 @@ function ErfolgKarte({ e, frei, alleSpielen, onOpen, mini, anzahl = 0, fortschri
 
 function SpielerWahl({ profile, person, setPerson }) {
   return (
-    <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Spieler">
+    <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Mitglied">
       {profile.map((p) => <option key={p.id} value={p.id}>{p.name}{p.beispiel ? ' (Beispiel)' : ''}</option>)}
     </select>
   );
@@ -231,7 +231,7 @@ function KeineProfile({ titel, zuKonto }) {
   return (
     <section className="blatt">
       <h2>{titel}</h2>
-      <p className="hinweis">Noch keine Spieler im Register. Sobald deine Stammdaten vollständig sind, erscheint hier dein Profil.</p>
+      <p className="hinweis">Noch keine Mitglieder im Register. Sobald deine Stammdaten vollständig sind, erscheint hier dein Profil.</p>
       <button className="knopf" onClick={zuKonto}>Zum Konto</button>
     </section>
   );
@@ -324,7 +324,7 @@ function App() {
   const [reiter, setReiter] = useState(ausHash);
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
   useEffect(() => { const h = () => setReiter(ausHash()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
-  // Modus: 'echt' = nur echte Daten, Anmeldung nötig; 'demo' = Beispielspieler, nur für die Tests (BEISPIELDATEN=1)
+  // Modus: 'echt' = nur echte Daten, Anmeldung nötig; 'demo' = Beispielmitglieder, nur für die Tests (BEISPIELDATEN=1)
   const [modus, setModus] = useState(null);
   const [konto, setKonto] = useState(undefined); // undefined = unbekannt, null = Gast
   useEffect(() => {
@@ -332,7 +332,7 @@ function App() {
     api('/api/konto').then(setKonto).catch(() => setKonto(null));
   }, []);
   const demo = modus === 'demo';
-  // Profile vom Server (echte Spieler, im Demo-Modus samt Beispielen); ohne Server die Beispiele aus dem Browser
+  // Profile vom Server (echte Mitglieder, im Demo-Modus samt Beispielen); ohne Server die Beispiele aus dem Browser
   const [profile, setProfile] = useState([]);
   useEffect(() => { if (demo) setProfile((p) => (p.length ? p : alleProfile().map((x) => ({ ...x, beispiel: true })))); }, [demo]);
   const [person, setPerson] = useState('ich');

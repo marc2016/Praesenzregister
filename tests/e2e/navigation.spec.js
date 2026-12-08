@@ -101,7 +101,7 @@ async function pruefeAlleReiter(page) {
     await page.reload();
     await expect(page.locator('main > *').first()).toBeVisible();
     if (id === 'uebersicht') await expect(page.locator('.kalender .zelle').first()).toBeVisible();
-    if (id === 'erfolge' || id === 'abzeichen') await expect(page.getByRole('combobox', { name: 'Spieler' })).toBeVisible();
+    if (id === 'erfolge' || id === 'abzeichen') await expect(page.getByRole('combobox', { name: 'Mitglied' })).toBeVisible();
     if (id === 'logbuch') await expect(page.locator('main .laden')).toHaveCount(0);
     await pruefeKeinSeitlichesScrollen(page, `#${id}`);
     // Menü aufgeklappt

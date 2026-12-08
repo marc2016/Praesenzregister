@@ -172,7 +172,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       .map((p) => ({ ...p, adminName: namen[p.admin] ?? 'Unbekannt', benutzerName: namen[p.benutzerId] ?? 'Unbekannt' }));
   }
 
-  // Verwaltung: Wochen eines Spielers, die letzte beginnt am Montag von `montag` (Standard: diese Woche)
+  // Verwaltung: Wochen eines Mitglieds, die letzte beginnt am Montag von `montag` (Standard: diese Woche)
   async function adminZustand(ziel, daten, montag, anzahl = 1) {
     const alle = await konten.alleBenutzer();
     const namen = Object.fromEntries(alle.filter((x) => !fehlenStammdaten(x)).map((x) => [x.id, x.name]));
@@ -233,7 +233,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       return { daten: await zustand(b, daten) };
     },
 
-    // § 14a: { benutzer: Kurz-ID, montag } – Perfekte Woche eines anderen Spielers bestätigen
+    // § 14a: { benutzer: Kurz-ID, montag } – Perfekte Woche eines anderen Mitglieds bestätigen
     async bestaetigen(req, d) {
       const ich = await konten.aktuellerBenutzer(req);
       const montag = d.montag;
@@ -242,7 +242,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       if (montag > montagVon(h)) throw fehler(400, 'Künftige Wochen können noch nicht beglaubigt werden.');
       const alle = await spieler();
       const ziel = alle.find((x) => kurzId(x.id) === d.benutzer);
-      if (!ziel) throw fehler(404, 'Spieler nicht gefunden.');
+      if (!ziel) throw fehler(404, 'Mitglied nicht gefunden.');
       if (ziel.id === ich.id) throw fehler(400, 'Selbstbestätigung ist ausgeschlossen (§ 14a).');
       let vorher;
       const daten = await aendere((daten) => {
@@ -256,7 +256,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       return { daten: { ...await zustand(ich, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(ich, daten))) } };
     },
 
-    // Verwaltung: Wochen eines beliebigen Spielers lesen. ?benutzer=<Konto-ID>&montag=YYYY-MM-DD&wochen=1
+    // Verwaltung: Wochen eines beliebigen Mitglieds lesen. ?benutzer=<Konto-ID>&montag=YYYY-MM-DD&wochen=1
     async adminWochen(req, url) {
       await konten.adminBenutzer(req);
       const ziel = await zielSpieler(url.searchParams.get('benutzer'));
@@ -283,7 +283,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       return { daten: { protokoll: protokoll(await lade(), await konten.alleBenutzer(), url.searchParams.get('benutzer')) } };
     },
 
-    // Jahresübersicht: person = 'selbst' (eigenes Jahr, Stammdaten nötig) oder Kurz-ID eines anderen Spielers.
+    // Jahresübersicht: person = 'selbst' (eigenes Jahr, Stammdaten nötig) oder Kurz-ID eines anderen Mitglieds.
     // Angemeldete dürfen den vollständigen Kalender der anderen sehen; jahr fehlt = laufendes Jahr.
     async kalender(req, jahr, person = 'selbst') {
       let b;
@@ -291,7 +291,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       else {
         await konten.aktuellerBenutzer(req);
         b = (await spieler()).find((x) => kurzId(x.id) === person);
-        if (!b) throw fehler(404, 'Spieler nicht gefunden.');
+        if (!b) throw fehler(404, 'Mitglied nicht gefunden.');
       }
       const namen = Object.fromEntries((await spieler()).map((x) => [x.id, x.name]));
       const ctx = kontext(b, await lade(), namen);
@@ -299,7 +299,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       return { beispieldaten: false, jahr: j, jahre: jahreVon(ctx), feiertage: feiertage(j, b.bundesland), wochen: kalenderJahr(ctx, j) };
     },
 
-    // Echte Spieler (vollständige Stammdaten) für die Personen-Auswahl; nur für Angemeldete
+    // Echte Mitglieder (vollständige Stammdaten) für die Personen-Auswahl; nur für Angemeldete
     async personen(req) {
       await konten.aktuellerBenutzer(req);
       return (await spieler())
@@ -357,7 +357,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       };
     },
 
-    // Profile aller echten Spieler für Erfolge und Abzeichen; ich = Kurz-ID des Angemeldeten
+    // Profile aller echten Mitglieder für Erfolge und Abzeichen; ich = Kurz-ID des Angemeldeten
     async profile(req) {
       const daten = await lade();
       const alle = await spieler();

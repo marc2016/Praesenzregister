@@ -63,7 +63,7 @@ export function demoKalender(personId, jahr = 2026, stichtag = '2026-12-11') {
       return r() < lust ? 'buero' : 'homeoffice';
     });
     const wertung = bewerteKalenderwoche(status);
-    // § 14a: optionale Beglaubigung durch genau einen anderen Spieler
+    // § 14a: optionale Beglaubigung durch genau ein anderes Mitglied
     const andere = DEMO_PERSONEN.filter((x) => x.id !== p.id);
     const bestaetigtVon = wertung.status === 'perfekt' && r() < 0.6 ? andere[Math.floor(r() * andere.length)].id : null;
     return { kw: w.kw, monat: w.monat, tage: w.tage, tagesstatus: status, ...wertung, bestaetigtVon };

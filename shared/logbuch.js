@@ -20,7 +20,7 @@ export function kalenderwoche(montag) {
   return { jahr, kw: Math.floor(tagImJahr / 7) + 1 };
 }
 
-// Kontext eines Spielers: { tage: { datum: art }, eintritt, bundesland, heute,
+// Kontext eines Mitglieds: { tage: { datum: art }, eintritt, bundesland, heute,
 //   angekuendigt?: Set<montag>, beglaubigt?: { montag: name } }
 function feiertagVon(ctx, datum) {
   ctx.ftCache ??= {};
@@ -80,7 +80,7 @@ export function statistikAus(ctx, wochen = wochenSeitBeginn(ctx)) {
   return berechneStatistik(eintraege);
 }
 
-// Profil eines echten Spielers: Statistik, Quote im laufenden Jahr (§ 11), Mini-Erfolge, Beglaubigungen
+// Profil eines echten Mitglieds: Statistik, Quote im laufenden Jahr (§ 11), Mini-Erfolge, Beglaubigungen
 export function profilAus(ctx, { bestaetigungenGegeben = 0 } = {}) {
   const wochen = wochenSeitBeginn(ctx);
   const statistik = statistikAus(ctx, wochen);

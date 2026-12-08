@@ -271,7 +271,7 @@ test('Konto ohne Stammdaten: unter „Stammdaten fehlen“ aufgeführt, nach dem
   await expect(liste).toContainText(name);
   if (!isMobile) await expect(page.getByRole('table').getByRole('row', { name })).toHaveCount(0);
   await oeffneReiter(page, 'Erfolge');
-  await expect(page.getByRole('combobox', { name: 'Spieler' }).locator('option', { hasText: name })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Mitglied' }).locator('option', { hasText: name })).toHaveCount(0);
 
   // Stammdaten ergänzen: ab sofort ein Spieler
   expect((await gita.put('/api/konto/stammdaten', { data: { name, geschlecht: 'w', bundesland: 'HE', eintritt: '2026-01-01' } })).ok()).toBeTruthy();
@@ -282,7 +282,7 @@ test('Konto ohne Stammdaten: unter „Stammdaten fehlen“ aufgeführt, nach dem
 
   // Die App holt die Profile beim Reiterwechsel neu
   await oeffneReiter(page, 'Abzeichen');
-  await expect(page.getByRole('combobox', { name: 'Spieler' }).locator('option', { hasText: name })).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Mitglied' }).locator('option', { hasText: name })).toHaveCount(1);
   await oeffneReiter(page, 'Teilnehmer');
   await expect(page.getByRole('region', { name: 'Stammdaten fehlen' }).getByText(name)).toHaveCount(0);
 });

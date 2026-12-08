@@ -40,7 +40,7 @@ test('nach der Anmeldung: nur echte Spieler, eigenes Jahr, echter Präsenzmeiste
   await expect(page.getByText('Beispieldaten')).toHaveCount(0);
 
   await oeffneReiter(page, 'Erfolge');
-  const wahl = page.getByRole('combobox', { name: 'Spieler' });
+  const wahl = page.getByRole('combobox', { name: 'Mitglied' });
   await expect(wahl).toHaveValue(ich.id.slice(0, 8));
   await expect(wahl.locator('option', { hasText: '(Beispiel)' })).toHaveCount(0);
   await expect(page.locator('.hinweis').first()).toContainText('(aus dem Logbuch)');

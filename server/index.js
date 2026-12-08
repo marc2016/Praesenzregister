@@ -21,7 +21,7 @@ const PORT = Number(process.env.PORT) || 3000;
 rechteAbgeben(DATEN_ORDNER); // als root gestartet (Docker): Datenordner an node übergeben, dann als node weiter
 const konten = erstelleKonten(DATEN_ORDNER);
 const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
-// Beispielspieler und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,
+// Beispielmitglieder und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,
 // und die App verlangt eine Anmeldung.
 const BEISPIELDATEN = process.env.BEISPIELDATEN === '1';
 const anmeldungNoetig = [401, { fehler: 'Bitte anmelden.' }];
@@ -46,7 +46,7 @@ const routen = {
   'GET /api/regelwerk': async () => ({ ...regelwerk, wertigkeitstafel }),
   'GET /api/erfolge': async () => ({ kategorien: KATEGORIEN, erfolge: ohnePruefung(erfolge), miniErfolge: ohnePruefung(miniErfolge) }),
   'GET /api/konfig': async () => ({ beispieldaten: BEISPIELDATEN }),
-  // Angemeldet: alle echten Spieler mit vollständigen Stammdaten; mit BEISPIELDATEN=1 dahinter die Beispielspieler.
+  // Angemeldet: alle echten Mitglieder mit vollständigen Stammdaten; mit BEISPIELDATEN=1 dahinter die Beispielmitglieder.
   // Gäste im Betrieb: leere Liste (Status 200, der Healthcheck im Dockerfile nutzt diese URL).
   'GET /api/personen': async (req) => {
     let echte = [];
@@ -54,7 +54,7 @@ const routen = {
     const beispiele = BEISPIELDATEN ? DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) : [];
     return { beispieldaten: BEISPIELDATEN, personen: [...echte, ...beispiele] };
   },
-  // person = selbst | Kurz-ID eines echten Spielers (nur angemeldet) | Beispielspieler (nur mit BEISPIELDATEN=1)
+  // person = selbst | Kurz-ID eines echten Mitglieds (nur angemeldet) | Beispielmitglieder (nur mit BEISPIELDATEN=1)
   'GET /api/kalender': async (req, url) => {
     const jahr = jahrAus(url);
     if (jahr === null) return ungueltigesJahr;
@@ -70,7 +70,7 @@ const routen = {
     if (jahr === null) return ungueltigesJahr;
     return mitFehlercode(() => logbuch.teilnehmer(req, jahr));
   },
-  // Echte Spieler aus dem Logbuch zuerst, danach die Beispielspieler
+  // Echte Mitglieder aus dem Logbuch zuerst, danach die Beispielmitglieder
   'GET /api/profile': async (req) => {
     if (!BEISPIELDATEN && !(await angemeldet(req))) return anmeldungNoetig;
     const { ich, profile } = await logbuch.profile(req);

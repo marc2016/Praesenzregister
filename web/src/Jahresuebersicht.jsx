@@ -43,8 +43,8 @@ function Zaehler({ wert, label }) {
   return <div className="zaehler"><span>{anzeige}</span>{label}</div>;
 }
 
-// demo: Beispielspieler zeigen (statische Vorschau oder BEISPIELDATEN=1).
-// Angemeldet: das eigene Jahr zuerst, dahinter alle anderen echten Spieler.
+// demo: Beispielmitglieder zeigen (statische Vorschau oder BEISPIELDATEN=1).
+// Angemeldet: das eigene Jahr zuerst, dahinter alle anderen echten Mitglieder.
 export default function Jahresuebersicht({ demo = true }) {
   const [personen, setPersonen] = useState([]);
   const [person, setPerson] = useState(demo ? 'ich' : null);

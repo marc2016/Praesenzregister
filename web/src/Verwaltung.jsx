@@ -1,5 +1,5 @@
 // Verwaltung (nur Admins aus ADMIN_EMAILS): Konten ansehen, fehlende Stammdaten ergänzen,
-// Tage für andere Spieler eintragen – ohne Nachtrag-Grenze, jede Änderung landet im Protokoll.
+// Tage für andere Mitglieder eintragen – ohne Nachtrag-Grenze, jede Änderung landet im Protokoll.
 import React, { useEffect, useState } from 'react';
 import { BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';

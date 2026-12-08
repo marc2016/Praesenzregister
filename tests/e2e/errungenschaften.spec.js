@@ -131,7 +131,7 @@ test.describe('Oberfläche', () => {
 
   test('Beispielspieler: Zuletzt verdient und mehrfach verliehene Monatsziele', async ({ page }) => {
     await page.goto('/#erfolge');
-    await page.getByRole('combobox', { name: 'Spieler' }).selectOption('ich');
+    await page.getByRole('combobox', { name: 'Mitglied' }).selectOption('ich');
     await expect(page.locator('.zuletzt-liste li').first()).toBeVisible();
     const monatsziel = page.locator('.errungenschaft').filter({ hasText: 'Monatsziel' });
     await expect(monatsziel.locator('.zaehlmarke.an')).toHaveText('×4');
