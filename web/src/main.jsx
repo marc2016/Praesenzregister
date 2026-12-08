@@ -20,7 +20,7 @@ import { api } from './api.js';
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
   ['teilnehmer', 'Teilnehmer'],
-  ['spielordnung', 'Spielordnung'],
+  ['satzung', 'Satzung'],
   ['nachschlagewerk', 'Nachschlagewerk'],
   ['erfolge', 'Erfolge'],
   ['abzeichen', 'Abzeichen'],
@@ -86,7 +86,7 @@ function Ehrentafel({ demo, profile }) {
   );
 }
 
-function Spielordnung() {
+function Satzung() {
   return (
     <article className="blatt">
       <h2>{regelwerk.titel}</h2>
@@ -319,9 +319,11 @@ function Abzeichen({ profile, person, setPerson }) {
 }
 
 function App() {
-  const [reiter, setReiter] = useState(() => location.hash.slice(1) || 'uebersicht');
+  // alte Lesezeichen (#spielordnung) landen bei der Satzung
+  const ausHash = () => { const h = location.hash.slice(1) || 'uebersicht'; return h === 'spielordnung' ? 'satzung' : h; };
+  const [reiter, setReiter] = useState(ausHash);
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
-  useEffect(() => { const h = () => setReiter(location.hash.slice(1) || 'uebersicht'); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
+  useEffect(() => { const h = () => setReiter(ausHash()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
   // Modus: 'echt' = nur echte Daten, Anmeldung nötig; 'demo' = Beispielspieler, nur für die Tests (BEISPIELDATEN=1)
   const [modus, setModus] = useState(null);
   const [konto, setKonto] = useState(undefined); // undefined = unbekannt, null = Gast
@@ -336,7 +338,7 @@ function App() {
   const [person, setPerson] = useState('ich');
   const selbstGewaehlt = useRef(false);
   const waehle = (id) => { selbstGewaehlt.current = true; setPerson(id); };
-  const brauchtProfile = ['erfolge', 'abzeichen'].includes(reiter) || (!demo && ['uebersicht', 'spielordnung'].includes(reiter));
+  const brauchtProfile = ['erfolge', 'abzeichen'].includes(reiter) || (!demo && ['uebersicht', 'satzung'].includes(reiter));
   useEffect(() => {
     if (!modus || !brauchtProfile || (modus === 'echt' && !konto)) return;
     fetch('/api/profile').then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
@@ -368,10 +370,10 @@ function App() {
     <>
       <Kopf reiter={reiter} setReiter={setReiter} admin={Boolean(konto?.admin)} />
       <main>
-        {(reiter === 'uebersicht' || reiter === 'spielordnung') && <Ehrentafel demo={demo} profile={profile} />}
+        {(reiter === 'uebersicht' || reiter === 'satzung') && <Ehrentafel demo={demo} profile={profile} />}
         {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
         {reiter === 'teilnehmer' && <Teilnehmer konto={konto} zuKonto={zuKonto} />}
-        {reiter === 'spielordnung' && <Spielordnung />}
+        {reiter === 'satzung' && <Satzung />}
         {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
         {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
         {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}

@@ -1,4 +1,4 @@
-// Offizielle Spielordnung der Perfekten Woche – maschinenlesbare Fassung.
+// Offizielle Satzung der Perfekten Woche – maschinenlesbare Fassung.
 // Einzige Quelle der Wahrheit für Server und Web-App.
 
 export const WERTPUNKTE = { buerotag: 20, entsendungstag: 12 };
@@ -32,12 +32,12 @@ export const EHRENTAFEL = {
 };
 
 export const regelwerk = {
-  titel: 'Offizielle Spielordnung der Perfekten Woche',
+  titel: 'Offizielle Satzung der Perfekten Woche',
   app: 'Präsenzregister',
   fassung: '7. Dezember 2026',
   praeambel: [
     'Die Perfekte Woche ist die höchste Disziplin der hybriden Arbeitswelt. Sie verlangt fünf Bürotage am Stück, obwohl das heimische Sofa jederzeit rechtlich zulässig wäre.',
-    'Diese Spielordnung schafft verbindliche Regeln für Wertung, Sonderfälle und Auszeichnungen. Sie schützt die Disziplin vor Verwässerung und ihre Ausübenden vor Belächeln.',
+    'Diese Satzung schafft verbindliche Regeln für Wertung, Sonderfälle und Auszeichnungen. Sie schützt die Disziplin vor Verwässerung und ihre Ausübenden vor Belächeln.',
   ],
   teile: [
     {
@@ -45,7 +45,7 @@ export const regelwerk = {
       paragraphen: [
         ['§ 1', 'Perfekte Woche', 'Eine Perfekte Woche liegt vor, wenn ein Spieler an allen fünf Arbeitstagen einer Kalenderwoche (Montag bis Freitag) im Büro anwesend ist.'],
         ['§ 2', 'Spieler', 'Spieler ist jede Person, deren Arbeitsvertrag Homeoffice erlaubt. Wer ohnehin jeden Tag ins Büro muss, ist nicht spielberechtigt; er erbringt keine Leistung, sondern erfüllt eine Pflicht.'],
-        ['§ 2a', 'Stammdaten', 'Für jeden Spieler werden Name, Eintrittsdatum, Geschlecht (männlich, weiblich, divers) und Bundesland erfasst. Titel und Anreden werden in der jeweils passenden Form geführt, etwa Amtierender Präsenzmeister, Amtierende Präsenzmeisterin oder Amtierende:r Präsenzmeister:in. Wo diese Spielordnung von Spielern spricht, sind alle Geschlechter gemeint.'],
+        ['§ 2a', 'Stammdaten', 'Für jeden Spieler werden Name, Eintrittsdatum, Geschlecht (männlich, weiblich, divers) und Bundesland erfasst. Titel und Anreden werden in der jeweils passenden Form geführt, etwa Amtierender Präsenzmeister, Amtierende Präsenzmeisterin oder Amtierende:r Präsenzmeister:in. Wo diese Satzung von Spielern spricht, sind alle Geschlechter gemeint.'],
         ['§ 3', 'Anwesenheit', 'Ein Bürotag zählt, wenn der Spieler den überwiegenden Teil seiner Arbeitszeit vor Ort verbringt. Kurzbesuche zum Kaffeeholen begründen keine Anwesenheit.'],
         ['§ 4', 'Wertungszeitraum', 'Gewertet wird je Kalenderjahr. Mit dem 1. Januar beginnt jeder Spieler wieder bei null.'],
       ],
@@ -86,7 +86,7 @@ export const regelwerk = {
         ['§ 15', 'Ankündigung', 'Eine geplante Perfekte Woche darf am Montag angekündigt werden. Eine Pflicht besteht nicht. Wer ankündigt und scheitert, trägt den Spott mit Würde.'],
         ['§ 16', 'Streitfälle', 'Bei Unstimmigkeiten wird stets ein Gründungs-Großmeister zu Rate gezogen. Ist ein Gründungs-Großmeister selbst Partei des Streits, berät der andere. Die Entscheidung trifft der Ältestenrat, bestehend aus den beiden Spielern mit den meisten Perfekten Wochen des Vorjahres. Sie ist endgültig und wird nicht im Homeoffice gefällt.'],
         ['§ 17', 'Fairplay', 'Druck auf Kollegen, eine Perfekte Woche zu absolvieren, ist unzulässig. Die Teilnahme ist freiwillig; der Ruhm ist es auch.'],
-        ['§ 18', 'Inkrafttreten', 'Diese Spielordnung tritt mit ihrer Veröffentlichung in Kraft. Änderungen beschließt der Ältestenrat.'],
+        ['§ 18', 'Inkrafttreten', 'Diese Satzung tritt mit ihrer Veröffentlichung in Kraft. Änderungen beschließt der Ältestenrat.'],
       ],
     },
   ],

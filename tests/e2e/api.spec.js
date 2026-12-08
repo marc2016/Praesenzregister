@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('API', () => {
-  test('GET /api/regelwerk liefert Spielordnung und Wertigkeitstafel', async ({ request }) => {
+  test('GET /api/regelwerk liefert Satzung und Wertigkeitstafel', async ({ request }) => {
     const r = await request.get('/api/regelwerk');
     expect(r.ok()).toBeTruthy();
     const d = await r.json();

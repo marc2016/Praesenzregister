@@ -10,7 +10,7 @@ async function pruefeBereich(page, ueberschrift) {
 const REITER = [
   ['Jahresübersicht', 'uebersicht', /Jahresübersicht 2026/],
   ['Teilnehmer', 'teilnehmer', /Teilnehmer/],
-  ['Spielordnung', 'spielordnung', /Offizielle Spielordnung der Perfekten Woche/],
+  ['Satzung', 'satzung', /Offizielle Satzung der Perfekten Woche/],
   ['Nachschlagewerk', 'nachschlagewerk', /Wertigkeitstafel/],
   ['Erfolge', 'erfolge', /Amtlicher Erfolgskatalog/],
   ['Abzeichen', 'abzeichen', /Abzeichen/],
@@ -46,8 +46,8 @@ for (const [label, hash, ueberschrift] of REITER) {
   });
 }
 
-test('Ehrentafel nur auf Übersicht und Spielordnung', async ({ page }) => {
-  await page.goto('/#spielordnung');
+test('Ehrentafel nur auf Übersicht und Satzung', async ({ page }) => {
+  await page.goto('/#satzung');
   await expect(page.getByRole('region', { name: 'Ehrentafel' })).toBeVisible();
   await page.goto('/#erfolge');
   await expect(page.getByRole('region', { name: 'Ehrentafel' })).toHaveCount(0);
@@ -59,10 +59,10 @@ test('Hash-Änderung von außen wechselt den Bereich', async ({ page }) => {
   await expect(page.locator('main h2').first()).toHaveText(/Logbuch/);
 });
 
-test('Spielordnung zeigt Präambel, vier Teile und alle Paragraphen', async ({ page, request }) => {
+test('Satzung zeigt Präambel, vier Teile und alle Paragraphen', async ({ page, request }) => {
   const regelwerk = await (await request.get('/api/regelwerk')).json();
   const anzahl = regelwerk.teile.reduce((n, t) => n + t.paragraphen.length, 0);
-  await page.goto('/#spielordnung');
+  await page.goto('/#satzung');
   await expect(page.getByRole('heading', { name: 'Präambel' })).toBeVisible();
   for (const t of regelwerk.teile) await expect(page.getByRole('heading', { name: t.titel })).toBeVisible();
   await expect(page.locator('.paragraph')).toHaveCount(anzahl);
@@ -154,10 +154,10 @@ for (const [titel, viewport] of [['Pixel 7', null], ['360 px', { width: 360, hei
 
 test('Mobil: Menü-Knopf zeigt den Bereich und klappt die Reiter auf', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'nur auf dem Handy');
-  await page.goto('/#spielordnung');
+  await page.goto('/#satzung');
   const nav = page.getByRole('navigation', { name: 'Bereiche' });
   const menue = nav.getByRole('button', { name: /^Menü/ });
-  await expect(menue).toHaveText('Spielordnung');
+  await expect(menue).toHaveText('Satzung');
   await expect(menue).toHaveAttribute('aria-expanded', 'false');
   // Zugeklappt sind die Reiter verborgen
   await expect(nav.getByRole('button', { name: 'Erfolge', exact: true })).toBeHidden();
@@ -165,7 +165,7 @@ test('Mobil: Menü-Knopf zeigt den Bereich und klappt die Reiter auf', async ({ 
   await menue.click();
   await expect(menue).toHaveAttribute('aria-expanded', 'true');
   for (const [label] of REITER) await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Spielordnung', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Satzung', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   // Die Liste liegt im Bild
   await expect(nav.getByRole('button', { name: 'Konto', exact: true })).toBeInViewport();

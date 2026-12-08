@@ -1,7 +1,7 @@
 # Präsenzregister – Amtliches Register der Perfekten Woche
 
-Web-App zur Offiziellen Spielordnung der Perfekten Woche: Jahresübersicht pro Person,
-Spielordnung, Nachschlagewerk (Wertigkeitstafel, Quotenrechner nach § 11), 50 animierte
+Web-App zur Offiziellen Satzung der Perfekten Woche: Jahresübersicht pro Person,
+Satzung, Nachschlagewerk (Wertigkeitstafel, Quotenrechner nach § 11), 50 animierte
 Erfolge plus Mini-Erfolge und das Logbuch zum Einchecken für Bürotage.
 
 ## Starten
@@ -38,7 +38,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 
 | Pfad | Inhalt |
 | --- | --- |
-| `shared/regelwerk.js` | Spielordnung, Wertpunkte, Wertigkeitstafel, Quote (§ 11) |
+| `shared/regelwerk.js` | Satzung, Wertpunkte, Wertigkeitstafel, Quote (§ 11) |
 | `shared/erfolge.js` | 50 Erfolge + 12 Mini-Erfolge, je mit Icon, Animation und Prüfregel |
 | `shared/statistik.js` | Serien (§ 13a), Zählungen, automatische Erfolgsprüfung |
 | `shared/kalender.js` | Kalenderwochen und Wochenwertung (Beispieldaten nur für die Tests) |

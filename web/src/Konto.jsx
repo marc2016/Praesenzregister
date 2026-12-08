@@ -226,7 +226,7 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
           <label>Passwort <span className="hinweis">(mindestens 10 Zeichen)</span><input required minLength={10} type="password" autoComplete="new-password" value={form.passwort} onChange={(e) => setForm({ ...form, passwort: e.target.value })} /></label>
           <Stammdatenfelder werte={form} setze={setForm} />
           <button className="knopf" disabled={beschaeftigt}>Registrieren</button>
-          <p className="hinweis">Mit der Registrierung erkennst du die Spielordnung an. Danach kannst du einen Passkey hinterlegen.</p>
+          <p className="hinweis">Mit der Registrierung erkennst du die Satzung an. Danach kannst du einen Passkey hinterlegen.</p>
         </form>
       )}
     </section>
