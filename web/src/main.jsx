@@ -6,6 +6,7 @@ import { Errungenschaften } from './Errungenschaften.jsx';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
 import Konto from './Konto.jsx';
 import Logbuch from './Logbuch.jsx';
+import Verwaltung from './Verwaltung.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
@@ -23,8 +24,11 @@ const REITER = [
   ['logbuch', 'Logbuch'],
   ['konto', 'Konto'],
 ];
+// Nur für Admins (ADMIN_EMAILS) sichtbar
+const ADMIN_REITER = [['verwaltung', 'Verwaltung']];
 
-function Kopf({ reiter, setReiter }) {
+
+function Kopf({ reiter, setReiter, admin = false }) {
   // Auf schmalen Bildschirmen scrollt die Reiterleiste: den aktiven Reiter immer ins Bild holen
   const nav = useRef(null);
   useEffect(() => {
@@ -42,7 +46,7 @@ function Kopf({ reiter, setReiter }) {
         </div>
       </div>
       {reiter && <nav className="reiter" aria-label="Bereiche" ref={nav}>
-        {REITER.map(([id, label]) => (
+        {(admin ? [...REITER, ...ADMIN_REITER] : REITER).map(([id, label]) => (
           <button key={id} className={reiter === id ? 'aktiv' : ''} onClick={() => setReiter(id)}>{label}</button>
         ))}
       </nav>}
@@ -346,7 +350,7 @@ function App() {
   const zuKonto = () => setReiter('konto');
   return (
     <>
-      <Kopf reiter={reiter} setReiter={setReiter} />
+      <Kopf reiter={reiter} setReiter={setReiter} admin={Boolean(konto?.admin)} />
       <main>
         {(reiter === 'uebersicht' || reiter === 'spielordnung') && <Ehrentafel demo={demo} profile={profile} />}
         {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
@@ -356,6 +360,7 @@ function App() {
         {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}
         {reiter === 'logbuch' && <Logbuch zuKonto={zuKonto} />}
         {reiter === 'konto' && <Konto onKonto={kontoGeaendert} />}
+        {reiter === 'verwaltung' && konto?.admin && <Verwaltung />}
       </main>
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
     </>

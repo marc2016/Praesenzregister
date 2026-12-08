@@ -1,0 +1,24 @@
+/* Verwaltung (Admin) – eigene Datei, ergänzt app.css */
+.verwaltung { min-width: 0; }
+.verwaltung-auswahl { display: grid; gap: 4px; font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+.verwaltung-auswahl select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.verwaltung-warnung { display: flex; gap: 6px; align-items: flex-start; color: var(--rot); }
+.verwaltung-warnung .mdi { margin-top: .2em; }
+.verwaltung-konto { margin-top: 14px; }
+.verwaltung-karte { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--papier); border: 1px solid var(--linie); border-radius: 8px; padding: 12px 14px; }
+.verwaltung-karte-icon { font-size: 32px; color: var(--gold); }
+.verwaltung-karte-text { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.verwaltung-fehlt { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--rot); border: 2px solid var(--rot); border-radius: 4px; padding: 1px 6px; }
+.verwaltung-stamm { margin: 16px 0; padding: 16px; border: 1px solid var(--gold); border-radius: 8px; }
+.verwaltung-stamm h3 { margin-top: 0; }
+.verwaltung-springen { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
+.verwaltung-springen label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: 1 1 160px; }
+.verwaltung-springen input { width: 100%; box-sizing: border-box; }
+.verwaltung .woche-tage select { min-width: 0; }
+.verwaltung .woche-tage .akte-tag { min-width: 0; }
+.verwaltung-protokoll { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.verwaltung-protokoll li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linie); border-radius: 6px; padding: 8px 12px; min-width: 0; overflow-wrap: anywhere; }
+.verwaltung-protokoll-icon { font-size: 20px; color: var(--gold); margin-top: 2px; }
+@media (max-width: 560px) {
+  .verwaltung .wochen-kopf h3 { font-size: 15px; }
+}
