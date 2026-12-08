@@ -15,6 +15,23 @@ npm start         # http://localhost:3000
 Der fertige Build liegt bereits in `web/dist` – `npm start` läuft auch ohne `npm install`.
 Für die Entwicklung: `npm run dev` (Neubau bei jeder Änderung) und parallel `npm start`.
 
+## Tests
+
+End-to-End-Tests mit Playwright in `tests/e2e/` (API, Konten, Passkeys, alle Bereiche der Oberfläche,
+Desktop und Mobil). Sie laufen parallel in 4 Workern gegen einen eigenen Testserver auf Port 3100
+mit leerem Datenordner (`test-results/.daten`), `data/` bleibt unberührt.
+
+```bash
+npm install
+npx playwright install chromium   # einmalig
+npm test                          # alle Tests, 4 Worker
+PW_WORKERS=8 npm test             # mehr Worker
+npm test -- --project=desktop konto   # Auswahl
+```
+
+Passkeys werden über einen virtuellen WebAuthn-Authenticator (Chromium) getestet.
+Der Datenordner des Servers lässt sich allgemein mit `DATA_DIR` festlegen.
+
 ## Aufbau
 
 | Pfad | Inhalt |

@@ -21,16 +21,25 @@ export function erstelleKonten(datenOrdner) {
   const challenges = new Map(); // challenge -> { zweck, benutzerId, ablauf }
   const fehlversuche = new Map(); // email -> { anzahl, bis }
 
-  let schreibkette = Promise.resolve();
   async function lade() { return existsSync(DATEI) ? JSON.parse(await readFile(DATEI, 'utf8')) : []; }
-  function speichere(liste) {
-    schreibkette = schreibkette.then(async () => {
-      await mkdir(datenOrdner, { recursive: true });
-      const tmp = `${DATEI}.tmp`;
-      await writeFile(tmp, JSON.stringify(liste, null, 2));
-      await rename(tmp, DATEI);
+  async function speichere(liste) {
+    await mkdir(datenOrdner, { recursive: true });
+    const tmp = `${DATEI}.tmp`;
+    await writeFile(tmp, JSON.stringify(liste, null, 2));
+    await rename(tmp, DATEI);
+  }
+  // Lesen, Ändern und Speichern laufen nacheinander, damit sich gleichzeitige
+  // Anfragen nicht gegenseitig überschreiben. fn(liste) ändert die Liste und liefert ein Ergebnis.
+  let kette = Promise.resolve();
+  function aendere(fn) {
+    const lauf = kette.then(async () => {
+      const liste = await lade();
+      const ergebnis = await fn(liste);
+      await speichere(liste);
+      return ergebnis;
     });
-    return schreibkette;
+    kette = lauf.catch(() => {});
+    return lauf;
   }
 
   const scrypt = (pw, salt) => new Promise((ok, nein) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? nein(e) : ok(k))));
@@ -107,11 +116,13 @@ export function erstelleKonten(datenOrdner) {
     async registrieren(req, d) {
       const stamm = pruefeStammdaten(d);
       if (String(d.passwort || '').length < 10) throw fehler(400, 'Das Passwort braucht mindestens 10 Zeichen.');
-      const liste = await lade();
-      if (liste.some((b) => b.email === stamm.email)) throw fehler(409, 'Diese E-Mail-Adresse ist bereits registriert.');
-      const b = { id: crypto.randomUUID(), ...stamm, passwort: await hashe(d.passwort), passkeys: [], erstellt: new Date().toISOString() };
-      liste.push(b);
-      await speichere(liste);
+      const passwort = await hashe(d.passwort);
+      const b = await aendere((liste) => {
+        if (liste.some((x) => x.email === stamm.email)) throw fehler(409, 'Diese E-Mail-Adresse ist bereits registriert.');
+        const neu = { id: crypto.randomUUID(), ...stamm, passwort, passkeys: [], erstellt: new Date().toISOString() };
+        liste.push(neu);
+        return neu;
+      });
       return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
 
@@ -137,11 +148,12 @@ export function erstelleKonten(datenOrdner) {
     async stammdatenAendern(req, d) {
       const b = await aktueller(req);
       const stamm = pruefeStammdaten({ ...d, email: b.email });
-      const liste = await lade();
-      const i = liste.findIndex((x) => x.id === b.id);
-      liste[i] = { ...liste[i], ...stamm, email: b.email };
-      await speichere(liste);
-      return { daten: oeffentlich(liste[i]) };
+      return { daten: oeffentlich(await aendere((liste) => {
+        const i = liste.findIndex((x) => x.id === b.id);
+        if (i < 0) throw fehler(401, 'Nicht angemeldet.');
+        liste[i] = { ...liste[i], ...stamm, email: b.email };
+        return liste[i];
+      })) };
     },
 
     async passkeyOptionenRegistrieren(req) {
@@ -164,21 +176,23 @@ export function erstelleKonten(datenOrdner) {
       if (c.benutzerId !== b.id) throw fehler(400, 'Challenge gehört zu einem anderen Konto.');
       let passkey;
       try { passkey = pruefeRegistrierung(antwort, { challenge: c.challenge, ...rp(req) }); } catch (e) { throw fehler(400, `Passkey abgelehnt: ${e.message}`); }
-      const liste = await lade();
-      if (liste.some((x) => x.passkeys.some((p) => p.id === passkey.id))) throw fehler(409, 'Dieser Passkey ist bereits hinterlegt.');
-      const i = liste.findIndex((x) => x.id === b.id);
-      liste[i].passkeys.push({ ...passkey, name: String(antwort.name || 'Passkey').slice(0, 40) });
-      await speichere(liste);
-      return { daten: oeffentlich(liste[i]) };
+      return { daten: oeffentlich(await aendere((liste) => {
+        if (liste.some((x) => x.passkeys.some((p) => p.id === passkey.id))) throw fehler(409, 'Dieser Passkey ist bereits hinterlegt.');
+        const i = liste.findIndex((x) => x.id === b.id);
+        if (i < 0) throw fehler(401, 'Nicht angemeldet.');
+        liste[i].passkeys.push({ ...passkey, name: String(antwort.name || 'Passkey').slice(0, 40) });
+        return liste[i];
+      })) };
     },
 
     async passkeyEntfernen(req, d) {
       const b = await aktueller(req);
-      const liste = await lade();
-      const i = liste.findIndex((x) => x.id === b.id);
-      liste[i].passkeys = liste[i].passkeys.filter((p) => p.id !== d.id);
-      await speichere(liste);
-      return { daten: oeffentlich(liste[i]) };
+      return { daten: oeffentlich(await aendere((liste) => {
+        const i = liste.findIndex((x) => x.id === b.id);
+        if (i < 0) throw fehler(401, 'Nicht angemeldet.');
+        liste[i].passkeys = liste[i].passkeys.filter((p) => p.id !== d.id);
+        return liste[i];
+      })) };
     },
 
     async passkeyOptionenAnmelden(req) {
@@ -187,16 +201,17 @@ export function erstelleKonten(datenOrdner) {
 
     async passkeyAnmelden(req, antwort) {
       const c = nimmChallenge(antwort?.response?.clientDataJSON, 'anmelden');
-      const liste = await lade();
-      const b = liste.find((x) => x.passkeys.some((p) => p.id === antwort.id));
-      if (!b) throw fehler(401, 'Dieser Passkey ist keinem Konto zugeordnet.');
-      const passkey = b.passkeys.find((p) => p.id === antwort.id);
-      try {
-        const { signCount } = pruefeAnmeldung(antwort, passkey, { challenge: c.challenge, ...rp(req) });
-        passkey.signCount = signCount;
-        passkey.zuletzt = new Date().toISOString();
-      } catch (e) { throw fehler(401, `Anmeldung abgelehnt: ${e.message}`); }
-      await speichere(liste);
+      const b = await aendere((liste) => {
+        const konto = liste.find((x) => x.passkeys.some((p) => p.id === antwort.id));
+        if (!konto) throw fehler(401, 'Dieser Passkey ist keinem Konto zugeordnet.');
+        const passkey = konto.passkeys.find((p) => p.id === antwort.id);
+        try {
+          const { signCount } = pruefeAnmeldung(antwort, passkey, { challenge: c.challenge, ...rp(req) });
+          passkey.signCount = signCount;
+          passkey.zuletzt = new Date().toISOString();
+        } catch (e) { throw fehler(401, `Anmeldung abgelehnt: ${e.message}`); }
+        return konto;
+      });
       return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
   };

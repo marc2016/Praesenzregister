@@ -224,7 +224,7 @@ function Erfolge({ profile, person, setPerson }) {
             <Medaille e={offen} gross spielt />
             <h3>{offen.name}</h3>
             <p>{offen.bedingung}</p>
-            <p className="klein">{offen.automatisch ? 'Wird automatisch aus dem Logbuch verliehen.' : 'Wird auf Antrag durch den Ältestenrat verliehen.'}</p>
+            <p className="klein">{offen.pruefe ? 'Wird automatisch aus dem Logbuch verliehen.' : 'Wird auf Antrag durch den Ältestenrat verliehen.'}</p>
             <button className="knopf" onClick={() => setOffen(null)}>Schließen</button>
           </div>
         </div>
@@ -251,12 +251,12 @@ function Abzeichen({ profile, person, setPerson }) {
       </div>
       <p className="hinweis">Name, aktueller Titel, Erfolge und Mini-Erfolge auf einen Blick – zum Einbetten auf jeder Webseite. Die Kurz-URL liefert immer den aktuellen Stand.</p>
       <div className="abzeichen-buehne"><img src={bild} alt={`Abzeichen von ${profil.name}`} /></div>
-      <label className="code-feld">Kurz-URL
+      <div className="code-feld" role="group" aria-label="Kurz-URL"><span>Kurz-URL</span>
         <div className="code-zeile"><code>{kurz}</code><button className="knopf" onClick={() => kopiere(kurz, 'url')}>{kopiert === 'url' ? 'Kopiert' : 'Kopieren'}</button></div>
-      </label>
-      <label className="code-feld">Einbettcode (HTML)
+      </div>
+      <div className="code-feld" role="group" aria-label="Einbettcode (HTML)"><span>Einbettcode (HTML)</span>
         <div className="code-zeile"><code>{code}</code><button className="knopf" onClick={() => kopiere(code, 'code')}>{kopiert === 'code' ? 'Kopiert' : 'Kopieren'}</button></div>
-      </label>
+      </div>
       {basis !== 'https://dein-server' && <button className="knopf zweit" onClick={herunterladen}>Abzeichen als SVG herunterladen</button>}
       {basis === 'https://dein-server' && <p className="hinweis">In der Vorschau gibt es noch keinen Server. Sobald das Präsenzregister auf eurem Server läuft, steht hier dessen Adresse.</p>}
     </section>

@@ -3,3 +3,5 @@ data/logbuch.json
 data/benutzer.json
 data/.sitzungsgeheimnis
 .DS_Store
+test-results/
+playwright-report/

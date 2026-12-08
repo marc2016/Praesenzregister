@@ -7,14 +7,19 @@
   "scripts": {
     "build": "node build.js",
     "dev": "node build.js --watch",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui"
   },
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "esbuild": "^0.25.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

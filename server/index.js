@@ -15,9 +15,10 @@ import { erstelleKonten } from './konten.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
-const DATEN = path.join(root, '..', 'data', 'logbuch.json');
+const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, '..', 'data');
+const DATEN = path.join(DATEN_ORDNER, 'logbuch.json');
 const PORT = Number(process.env.PORT) || 3000;
-const konten = erstelleKonten(path.join(root, '..', 'data'));
+const konten = erstelleKonten(DATEN_ORDNER);
 
 // Tracking ist vorgesehen, aber noch nicht freigeschaltet.
 const TRACKING_AKTIV = process.env.TRACKING === '1';
