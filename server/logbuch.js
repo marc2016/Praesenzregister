@@ -3,7 +3,9 @@
 // Speicherung in data/logbuch.json:
 //   { tage: [{ benutzerId, datum, art, erstellt }],
 //     ankuendigungen: [{ benutzerId, montag, erstellt }],
-//     beglaubigungen: [{ benutzerId, montag, von, erstellt }] }
+//     beglaubigungen: [{ benutzerId, montag, von, erstellt }],
+//     adminProtokoll: [{ admin, benutzerId, datum, art, vorher, zeit }] }
+// Trägt ein Admin einen Tag ein, steht seine Konto-ID im Tag als eingetragenVon.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -16,6 +18,7 @@ import { KATALOG, bewerteErrungenschaften, verdienteSchluessel } from '../shared
 // Kurz-ID für Abzeichen-URLs und Beglaubigungen: ersten 8 Zeichen der Konto-ID
 export const kurzId = (id) => id.slice(0, 8);
 const BEGLAUBIGEN_WOCHEN = 4; // so viele Wochen zurück können Kollegen bestätigen
+const PROTOKOLL_ANZEIGE = 50; // so viele Protokolleinträge liefert die Verwaltung höchstens
 
 export function erstelleLogbuch(datenOrdner, konten) {
   const DATEI = path.join(datenOrdner, 'logbuch.json');
@@ -30,7 +33,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
   async function lade() {
     const d = existsSync(DATEI) ? JSON.parse(await readFile(DATEI, 'utf8')) : {};
     const o = Array.isArray(d) ? {} : d; // alte, leere Vorlage
-    return { tage: o.tage || [], ankuendigungen: o.ankuendigungen || [], beglaubigungen: o.beglaubigungen || [] };
+    return { tage: o.tage || [], ankuendigungen: o.ankuendigungen || [], beglaubigungen: o.beglaubigungen || [], adminProtokoll: o.adminProtokoll || [] };
   }
   let kette = Promise.resolve();
   function aendere(fn) {
@@ -124,14 +127,66 @@ export function erstelleLogbuch(datenOrdner, konten) {
     };
   }
 
-  // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist
-  function setzeTag(daten, b, datum, art) {
+  // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist.
+  // eingetragenVon: Konto-ID des Admins, wenn die Verwaltung für jemand anderen einträgt. Liefert den alten Wert.
+  function setzeTag(daten, b, datum, art, eingetragenVon = null) {
     const vorher = daten.tage.find((t) => t.benutzerId === b.id && t.datum === datum)?.art ?? null;
-    if (vorher === art) return;
+    if (vorher === art) return vorher;
     daten.tage = daten.tage.filter((t) => !(t.benutzerId === b.id && t.datum === datum));
-    if (art) daten.tage.push({ benutzerId: b.id, datum, art, erstellt: new Date().toISOString() });
+    if (art) daten.tage.push({ benutzerId: b.id, datum, art, erstellt: new Date().toISOString(), ...(eingetragenVon ? { eingetragenVon } : {}) });
     const montag = montagVon(datum);
     daten.beglaubigungen = daten.beglaubigungen.filter((x) => !(x.benutzerId === b.id && x.montag === montag));
+    return vorher;
+  }
+
+  // Gemeinsame Prüfung für Logbuch und Verwaltung; die Verwaltung ist nicht an NACHTRAGEN_TAGE gebunden
+  function pruefeTag(b, datum, art, { nachtragenGrenze = true } = {}) {
+    if (!gueltigesDatum(datum)) throw fehler(400, 'Ungültiges Datum.');
+    if (art !== null && !ARTEN.includes(art)) throw fehler(400, 'Eingetragen werden nur Büro- und Entsendungstage (§ 14).');
+    const ctx = { tage: {}, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+    if (wochentag(datum) > 4) throw fehler(400, 'Am Wochenende wird nicht gewertet.');
+    if (datum > ctx.heute) throw fehler(400, 'Einchecken geht nicht im Voraus.');
+    if (tagesstatus(ctx, datum) === 'feiertag') throw fehler(400, 'An Feiertagen wird nicht eingecheckt (§ 6).');
+    if (datum < b.eintritt) throw fehler(400, 'Vor dem Eintritt ins Unternehmen wird nicht gewertet.');
+    if (nachtragenGrenze && datum < nachtragenAb(ctx)) throw fehler(400, `Nachtragen geht nur ${NACHTRAGEN_TAGE} Tage rückwirkend.`);
+  }
+
+  // Verwaltung: Zielkonto mit vollständigen Stammdaten (ohne Bundesland und Eintritt keine Wertung)
+  async function zielSpieler(id) {
+    const ziel = (await konten.alleBenutzer()).find((x) => x.id === id);
+    if (!ziel) throw fehler(404, 'Konto nicht gefunden.');
+    if (fehlenStammdaten(ziel)) throw fehler(400, 'Für dieses Konto fehlen die Stammdaten. Bitte zuerst ergänzen.');
+    return ziel;
+  }
+  const adminAenderbar = (ctx) => (datum) => datum >= ctx.eintritt && datum <= ctx.heute && wochentag(datum) < 5 && tagesstatus(ctx, datum) !== 'feiertag';
+
+  // Protokoll mit Namen, neueste zuerst
+  function protokoll(daten, alle, benutzerId = null) {
+    const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+    return daten.adminProtokoll.filter((p) => !benutzerId || p.benutzerId === benutzerId).slice(-PROTOKOLL_ANZEIGE).reverse()
+      .map((p) => ({ ...p, adminName: namen[p.admin] ?? 'Unbekannt', benutzerName: namen[p.benutzerId] ?? 'Unbekannt' }));
+  }
+
+  // Verwaltung: Wochen eines Spielers, die letzte beginnt am Montag von `montag` (Standard: diese Woche)
+  async function adminZustand(ziel, daten, montag, anzahl = 1) {
+    const alle = await konten.alleBenutzer();
+    const namen = Object.fromEntries(alle.filter((x) => !fehlenStammdaten(x)).map((x) => [x.id, x.name]));
+    const ctx = kontext(ziel, daten, namen);
+    const spaetester = montagVon(ctx.heute);
+    const fruehester = [montagVon(ziel.eintritt), spaetester].sort()[0];
+    let m = gueltigesDatum(montag) ? montagVon(montag) : spaetester;
+    m = m < fruehester ? fruehester : m > spaetester ? spaetester : m;
+    const wochen = [];
+    for (let i = Math.max(1, Math.min(53, Number(anzahl) || 1)) - 1; i >= 0; i--) {
+      const w = plusTage(m, -7 * i);
+      if (w >= fruehester) wochen.push(wocheAb(ctx, w, adminAenderbar(ctx)));
+    }
+    return {
+      benutzer: { id: ziel.id, kurzId: kurzId(ziel.id), name: ziel.name, email: ziel.email, bundesland: ziel.bundesland, eintritt: ziel.eintritt, geschlecht: ziel.geschlecht },
+      heute: ctx.heute, montag: m, fruehester, spaetester,
+      vorige: m > fruehester ? plusTage(m, -7) : null, naechste: m < spaetester ? plusTage(m, 7) : null,
+      wochen, statistik: statistikAus(ctx), protokoll: protokoll(daten, alle, ziel.id),
+    };
   }
 
   async function angemeldeterSpieler(req) {
@@ -152,14 +207,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       const b = await angemeldeterSpieler(req);
       const datum = d.datum;
       const art = d.art ?? null;
-      if (!gueltigesDatum(datum)) throw fehler(400, 'Ungültiges Datum.');
-      if (art !== null && !ARTEN.includes(art)) throw fehler(400, 'Eingetragen werden nur Büro- und Entsendungstage (§ 14).');
-      const ctx = { tage: {}, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
-      if (wochentag(datum) > 4) throw fehler(400, 'Am Wochenende wird nicht gewertet.');
-      if (datum > ctx.heute) throw fehler(400, 'Einchecken geht nicht im Voraus.');
-      if (tagesstatus(ctx, datum) === 'feiertag') throw fehler(400, 'An Feiertagen wird nicht eingecheckt (§ 6).');
-      if (datum < b.eintritt) throw fehler(400, 'Vor dem Eintritt ins Unternehmen wird nicht gewertet.');
-      if (datum < nachtragenAb(ctx)) throw fehler(400, `Nachtragen geht nur ${NACHTRAGEN_TAGE} Tage rückwirkend.`);
+      pruefeTag(b, datum, art);
       let vorher;
       const daten = await aendere((daten) => { vorher = auszeichnungen(kontext(b, daten)); setzeTag(daten, b, datum, art); return daten; });
       return { daten: { ...await zustand(b, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(b, daten))) } };
@@ -201,6 +249,33 @@ export function erstelleLogbuch(datenOrdner, konten) {
       });
       if (fehlenStammdaten(ich)) return { daten: await zustand(ich, daten) };
       return { daten: { ...await zustand(ich, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(ich, daten))) } };
+    },
+
+    // Verwaltung: Wochen eines beliebigen Spielers lesen. ?benutzer=<Konto-ID>&montag=YYYY-MM-DD&wochen=1
+    async adminWochen(req, url) {
+      await konten.adminBenutzer(req);
+      const ziel = await zielSpieler(url.searchParams.get('benutzer'));
+      return { daten: await adminZustand(ziel, await lade(), url.searchParams.get('montag'), url.searchParams.get('wochen')) };
+    },
+
+    // Verwaltung: { benutzer, datum, art } – ohne Nachtrag-Grenze, mit Eintrag im Protokoll
+    async adminTag(req, d) {
+      const ich = await konten.adminBenutzer(req);
+      const ziel = await zielSpieler(d.benutzer);
+      const art = d.art ?? null;
+      pruefeTag(ziel, d.datum, art, { nachtragenGrenze: false });
+      const daten = await aendere((daten) => {
+        const vorher = setzeTag(daten, ziel, d.datum, art, ich.id);
+        if (vorher !== art) daten.adminProtokoll.push({ admin: ich.id, benutzerId: ziel.id, datum: d.datum, art, vorher, zeit: new Date().toISOString() });
+        return daten;
+      });
+      return { daten: await adminZustand(ziel, daten, d.datum) };
+    },
+
+    // Verwaltung: letzte Einträge im Protokoll, optional nur für ?benutzer=<Konto-ID>
+    async adminProtokoll(req, url) {
+      await konten.adminBenutzer(req);
+      return { daten: { protokoll: protokoll(await lade(), await konten.alleBenutzer(), url.searchParams.get('benutzer')) } };
     },
 
     // Jahresübersicht des angemeldeten Spielers

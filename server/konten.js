@@ -17,6 +17,11 @@ export function erstelleKonten(datenOrdner) {
     ? readFileSync(geheimDatei, 'utf8')
     : (() => { const g = crypto.randomBytes(32).toString('hex'); writeFileSync(geheimDatei, g, { mode: 0o600 }); return g; })());
 
+  // Admins: ADMIN_EMAILS, eine oder mehrere E-Mail-Adressen durch Komma getrennt. Der Status wird
+  // nicht gespeichert, sondern bei jeder Anfrage aus der E-Mail des Kontos abgeleitet.
+  const ADMINS = new Set(String(process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const istAdmin = (b) => Boolean(b?.email) && ADMINS.has(String(b.email).toLowerCase());
+
   const SITZUNG_TAGE = 30;
   const challenges = new Map(); // challenge -> { zweck, benutzerId, ablauf }
   const fehlversuche = new Map(); // email -> { anzahl, bis }
@@ -97,6 +102,13 @@ export function erstelleKonten(datenOrdner) {
     github: b.github ? { login: b.github.login } : null,
     hatPasswort: Boolean(b.passwort),
     stammdatenFehlen: !b.geschlecht || !b.bundesland || !b.eintritt,
+    admin: istAdmin(b),
+  });
+  // Für die Verwaltung: Übersicht eines Kontos ohne Geheimnisse
+  const kontoUebersicht = (b) => ({
+    id: b.id, kurzId: b.id.slice(0, 8), name: b.name, email: b.email, geschlecht: b.geschlecht, bundesland: b.bundesland, eintritt: b.eintritt,
+    stammdatenVollstaendig: Boolean(b.geschlecht && b.bundesland && b.eintritt), github: b.github ? b.github.login : null,
+    admin: istAdmin(b), erstellt: b.erstellt,
   });
 
   // Anmeldung mit GitHub (OAuth). Aktiv, sobald GITHUB_CLIENT_ID und GITHUB_CLIENT_SECRET gesetzt sind.
@@ -138,6 +150,13 @@ export function erstelleKonten(datenOrdner) {
     return b;
   }
 
+  // Angemeldetes Admin-Konto, sonst 401 (Gast) oder 403 (kein Admin)
+  async function admin(req) {
+    const b = await aktueller(req);
+    if (!istAdmin(b)) throw fehler(403, 'Nur für die Verwaltung (Admin).');
+    return b;
+  }
+
   return {
     async registrieren(req, d) {
       const stamm = pruefeStammdaten(d);
@@ -175,6 +194,27 @@ export function erstelleKonten(datenOrdner) {
     // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
     aktuellerBenutzer: (req) => aktueller(req),
     alleBenutzer: () => lade(),
+    adminBenutzer: (req) => admin(req),
+
+    // Verwaltung: alle Konten, Konten ohne Stammdaten zuerst
+    async adminKonten(req) {
+      await admin(req);
+      const konten = (await lade()).map(kontoUebersicht)
+        .sort((x, y) => Number(x.stammdatenVollstaendig) - Number(y.stammdatenVollstaendig) || x.name.localeCompare(y.name, 'de'));
+      return { daten: { konten } };
+    },
+
+    // Verwaltung: Stammdaten eines anderen Kontos ergänzen oder ändern (E-Mail bleibt)
+    async adminStammdaten(req, d) {
+      await admin(req);
+      return { daten: kontoUebersicht(await aendere((liste) => {
+        const i = liste.findIndex((x) => x.id === d.benutzer);
+        if (i < 0) throw fehler(404, 'Konto nicht gefunden.');
+        const stamm = pruefeStammdaten({ ...d, email: liste[i].email });
+        liste[i] = { ...liste[i], ...stamm, email: liste[i].email };
+        return liste[i];
+      })) };
+    },
 
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
     githubStart(req) {
