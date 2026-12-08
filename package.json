@@ -10,7 +10,8 @@
     "start": "node server/index.js",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
-    "icons": "node scripts/icons.js"
+    "icons": "node scripts/icons.js",
+    "logo": "node scripts/logo.js"
   },
   "dependencies": {
     "react": "^19.2.0",

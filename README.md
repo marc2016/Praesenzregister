@@ -126,7 +126,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 | `server/index.js` | Node.js-Server ohne Abhängigkeiten, API + statische Auslieferung |
 | `web/src/` | React-App (`main.jsx`, `Jahresuebersicht.jsx`, `Teilnehmer.jsx`) und Styles (`app.css`, `teilnehmer.css`) |
 | `shared/icons.js` | Material Design Icons (Pictogrammers, Apache 2.0) als SVG-Pfade, erzeugt mit `npm run icons` aus `@mdi/js` |
-| `web/public/logo.svg` | Logo: fünf Säulen, Montag bis Freitag |
+| `shared/logo.js` | Logo: Würfel-Fünfer (Montag bis Freitag) im Sternenkranz; `npm run logo` schreibt `web/public/logo.svg` und `docs/logo.svg` |
 
 ## API
 
