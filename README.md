@@ -85,6 +85,20 @@ docker run -d --name praesenzregister -p 3000:3000 \
 
 Ein Image reicht: Der Server liefert App und API gemeinsam aus. Konten und Logbuch liegen im Volume `/app/data`.
 
+### Docker Compose
+
+```bash
+cp .env.example .env      # Einstellungen anpassen (Port, Domain, GitHub …)
+docker compose up -d      # Image von ghcr.io holen und starten
+docker compose logs -f    # Protokoll ansehen
+docker compose pull && docker compose up -d   # auf neue Version aktualisieren
+```
+
+Mit `docker compose up -d --build` wird das Image stattdessen aus dem Quellcode gebaut.
+Die Daten liegen im Volume `praesenzregister_daten` und überstehen Neustarts und Updates
+(`docker compose down -v` löscht sie). `.env` enthält Geheimnisse und wird nicht eingecheckt.
+Hinter einem Reverse Proxy mit HTTPS `RP_ID`, `ORIGIN` und `COOKIE_SECURE=1` setzen.
+
 ## Konten und Passkeys
 
 Registrierung mit E-Mail und Passwort (scrypt-gehasht), dazu die Stammdaten nach § 2a.

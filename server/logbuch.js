@@ -8,7 +8,9 @@ import { feiertage } from '../shared/feiertage.js';
 
 export function erstelleLogbuch(datenOrdner, konten) {
   const DATEI = path.join(datenOrdner, 'logbuch.json');
-  const NACHTRAGEN_TAGE = Math.max(0, Number(process.env.NACHTRAGEN_TAGE ?? 14));
+  // Leer oder ungültig (z. B. leere Variable in docker compose): Standard 14 Tage
+  const gesetzt = Number.parseInt(process.env.NACHTRAGEN_TAGE ?? '', 10);
+  const NACHTRAGEN_TAGE = Number.isFinite(gesetzt) && gesetzt >= 0 ? gesetzt : 14;
   const ZEITZONE = process.env.ZEITZONE || 'Europe/Berlin';
   // HEUTE nur für Tests: legt das heutige Datum fest
   const heute = () => process.env.HEUTE || new Intl.DateTimeFormat('sv-SE', { timeZone: ZEITZONE }).format(new Date());

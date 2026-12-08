@@ -4,3 +4,7 @@ node_modules
 data/logbuch.json
 web/dist
 *.zip
+.env
+test-results
+playwright-report
+tests

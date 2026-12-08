@@ -1,0 +1,30 @@
+# Präsenzregister mit Docker Compose
+#   docker compose up -d             fertiges Image von ghcr.io holen und starten
+#   docker compose up -d --build     stattdessen aus diesem Verzeichnis selbst bauen
+# Einstellungen in einer Datei .env neben dieser Datei (Vorlage: .env.example).
+services:
+  praesenzregister:
+    image: ghcr.io/marc2016/praesenzregister:${PRAESENZREGISTER_VERSION:-latest}
+    build: .
+    container_name: praesenzregister
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - daten:/app/data
+    environment:
+      # Sitzungen: ohne Angabe wird ein Schlüssel erzeugt und im Volume gespeichert
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Hinter einem Reverse Proxy mit HTTPS: Domain und Ursprung für Passkeys, sichere Cookies
+      RP_ID: ${RP_ID:-}
+      ORIGIN: ${ORIGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      # Anmeldung mit GitHub (OAuth-App, Callback: <ORIGIN>/api/konto/github/callback)
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Logbuch
+      NACHTRAGEN_TAGE: ${NACHTRAGEN_TAGE:-14}
+      ZEITZONE: ${ZEITZONE:-Europe/Berlin}
+
+volumes:
+  daten:
