@@ -17,11 +17,13 @@ const REITER = [
   ['Konto', 'konto', null],
 ];
 
-test('Startseite zeigt Kopf, Ehrentafel und Jahresübersicht', async ({ page }) => {
+test('Startseite zeigt Kopf, Ehrentafel und Jahresübersicht', async ({ page, isMobile }) => {
   await page.goto('/');
   await expect(page).toHaveTitle(/Präsenzregister/);
   await expect(page.getByRole('heading', { level: 1, name: 'Präsenzregister' })).toBeVisible();
-  await expect(page.getByText('Amtliches Register der Perfekten Woche')).toBeVisible();
+  // Auf dem Handy ist der Kopf kompakt: ohne Untertitel
+  if (isMobile) await expect(page.getByText('Amtliches Register der Perfekten Woche')).toBeHidden();
+  else await expect(page.getByText('Amtliches Register der Perfekten Woche')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ehrentafel' })).toContainText('Amtierender Präsenzmeister');
   await expect(page).toHaveURL(/#uebersicht$/);
   await expect(page.locator('footer')).toContainText('§ 18');
@@ -71,4 +73,16 @@ test('Logbuch verlangt für Gäste eine Anmeldung und führt zum Konto', async (
   await page.getByRole('button', { name: 'Anmelden oder registrieren' }).click();
   await expect(page).toHaveURL(/#konto$/);
   await expect(page.locator('main .umschalter')).toBeVisible();
+});
+
+test('Mobil: kein Reiter ist breiter als der Bildschirm, der aktive Reiter ist sichtbar', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'nur auf dem Handy');
+  for (const id of ['uebersicht', 'spielordnung', 'nachschlagewerk', 'erfolge', 'abzeichen', 'logbuch', 'konto']) {
+    await page.goto(`/#${id}`);
+    await page.reload();
+    await expect(page.locator('main > *').first()).toBeVisible();
+    const breite = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    expect(breite[0], `#${id} läuft seitlich über`).toBeLessThanOrEqual(breite[1]);
+    await expect(page.getByRole('navigation', { name: 'Bereiche' }).locator('button.aktiv')).toBeInViewport();
+  }
 });

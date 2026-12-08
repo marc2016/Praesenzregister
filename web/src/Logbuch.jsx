@@ -160,7 +160,7 @@ export default function Logbuch({ zuKonto }) {
             {z.zuBeglaubigen.map((b) => (
               <li key={`${b.benutzer}-${b.montag}`}>
                 <span className="siegel gross"><Icon name="check" /></span>
-                <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dm(b.montag)} · {b.buerotage} Bürotage · Klasse {b.klasse} · {b.wp} WP</div></div>
+                <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dm(b.montag)} · {b.buerotage} Bürotage · Klasse&nbsp;{b.klasse} · {b.wp}&nbsp;WP</div></div>
                 <button className="knopf" onClick={() => bestaetige(b)} disabled={beschaeftigt} aria-label={`${b.name} KW ${b.kw} bestätigen`}>Bestätigen</button>
               </li>
             ))}

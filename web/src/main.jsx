@@ -25,6 +25,12 @@ const REITER = [
 ];
 
 function Kopf({ reiter, setReiter }) {
+  // Auf schmalen Bildschirmen scrollt die Reiterleiste: den aktiven Reiter immer ins Bild holen
+  const nav = useRef(null);
+  useEffect(() => {
+    const n = nav.current, b = n?.querySelector('.aktiv');
+    if (n && b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+  }, [reiter]);
   return (
     <header className="kopf">
       <div className="kopf-innen">
@@ -35,7 +41,7 @@ function Kopf({ reiter, setReiter }) {
           <div className="untertitel">Amtliches Register der Perfekten Woche</div>
         </div>
       </div>
-      {reiter && <nav className="reiter" aria-label="Bereiche">
+      {reiter && <nav className="reiter" aria-label="Bereiche" ref={nav}>
         {REITER.map(([id, label]) => (
           <button key={id} className={reiter === id ? 'aktiv' : ''} onClick={() => setReiter(id)}>{label}</button>
         ))}
@@ -99,7 +105,7 @@ function Wertigkeitstafel() {
           <div>Klasse {w.klasse} · {w.klasse === 'A' ? 'Reine Perfekte Woche' : 'Perfekte Woche unter Entsendung'}</div>
         </div>
       </div>
-      <table className="tafel">
+      <div className="tafel-huelle"><table className="tafel">
         <thead><tr><th>Entsendungstage</th><th>Bürotage</th><th>Wertpunkte</th><th>Klasse</th></tr></thead>
         <tbody>
           {wertigkeitstafel.map((z) => (
@@ -108,7 +114,7 @@ function Wertigkeitstafel() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </section>
   );
 }
@@ -146,13 +152,13 @@ function Quotenrechner() {
         <Spieler titel="Ich" wert={ich} setWert={setIch} />
         <Spieler titel="Kollege" wert={kollege} setWert={setKollege} />
       </div>
-      <table className="tafel">
-        <thead><tr><th></th><th>Beschäftigungswochen</th><th>Wertpunkte</th><th>Quote (WP/Woche)</th></tr></thead>
+      <div className="tafel-huelle"><table className="tafel">
+        <thead><tr><th></th><th>Beschäftigungs&shy;wochen</th><th>Wertpunkte</th><th>Quote <span className="nowrap">(WP/Woche)</span></th></tr></thead>
         <tbody>
           <tr><td>Ich</td><td>{de(q1.wochen)}</td><td>{wpVon(ich)}</td><td>{de(q1.quote, 2)}</td></tr>
           <tr><td>Kollege</td><td>{de(q2.wochen)}</td><td>{wpVon(kollege)}</td><td>{de(q2.quote, 2)}</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <p className="verdikt">
         {q1.quote >= q2.quote
           ? 'Gleichgezogen. Der Erfolg „Gleichzieher“ ist beim Ältestenrat zu beantragen.'
@@ -226,7 +232,7 @@ function Erfolge({ profile, person, setPerson }) {
           <button className="knopf" onClick={() => setAlleSpielen(!alleSpielen)}>{alleSpielen ? 'Vitrine anhalten' : 'Vitrine abspielen'}</button>
         </div>
       </div>
-      <p className="hinweis">{profil.name}: {freigeschaltet.length} von {erfolge.length} Erfolgen verliehen{profil.beispiel ? ' (Beispieldaten)' : ' (aus dem Logbuch)'}. Jeder Erfolg wird nur einmal verliehen, Mini-Erfolge mehrfach mit Zähler (§ 13c). Über einen Erfolg fahren, um seine Animation zu sehen.</p>
+      <p className="hinweis">{profil.name}: {freigeschaltet.length} von {erfolge.length} Erfolgen verliehen{profil.beispiel ? ' (Beispieldaten)' : ' (aus dem Logbuch)'}. Jeder Erfolg wird nur einmal verliehen, Mini-Erfolge mehrfach mit Zähler (§ 13c). Über einen Erfolg fahren oder ihn antippen, um seine Animation zu sehen.</p>
 
       <Errungenschaften ergebnis={profil.errungenschaften} key={profil.id} />
 
