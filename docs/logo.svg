@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Präsenzregister – Die Perfekte Woche">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".45" stop-color="#E0AE3E"/><stop offset="1" stop-color="#9A6B12"/></linearGradient>
+    <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#25386A"/><stop offset="1" stop-color="#0E1630"/></radialGradient>
+    <path id="oben" d="M 15.399999999999999 60 A 44.6 44.6 0 0 1 104.6 60"/>
+    <path id="unten" d="M 9.600000000000001 60 A 50.4 50.4 0 0 0 110.4 60"/>
+  </defs>
+  <circle cx="60" cy="60" r="58" fill="url(#bg)"/>
+  <circle cx="60" cy="60" r="55" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+  <circle cx="60" cy="60" r="40.5" fill="none" stroke="url(#g)" stroke-width="1.2"/>
+  <text font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" font-weight="700" font-size="8.4" letter-spacing="1.1" fill="url(#g)"><textPath href="#oben" startOffset="50%" text-anchor="middle">DIE PERFEKTE WOCHE</textPath></text>
+  <text font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" font-weight="700" font-size="8.4" letter-spacing="1.1" fill="url(#g)"><textPath href="#unten" startOffset="50%" text-anchor="middle">PRÄSENZREGISTER</textPath></text>
+  <g fill="url(#g)">
+    <path d="M12.5 60 l1.6 -1.6 1.6 1.6 -1.6 1.6z"/><path d="M104.3 60 l1.6 -1.6 1.6 1.6 -1.6 1.6z"/>
+  </g>
+  <path d="M60 25 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="url(#g)"/>
+  <g fill="url(#g)"><rect x="44" y="48" width="10" height="10" rx="2.4"/><rect x="66" y="48" width="10" height="10" rx="2.4"/><rect x="55" y="59" width="10" height="10" rx="2.4"/><rect x="44" y="70" width="10" height="10" rx="2.4"/><rect x="66" y="70" width="10" height="10" rx="2.4"/></g>
+</svg>

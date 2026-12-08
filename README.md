@@ -1,10 +1,91 @@
-# Präsenzregister – Amtliches Register der Perfekten Woche
+<p align="center">
+  <img src="web/public/logo.svg" width="150" alt="Logo des Präsenzregisters">
+</p>
 
-Web-App zur Offiziellen Satzung der Perfekten Woche: Jahresübersicht pro Person,
-Satzung, Nachschlagewerk (Wertigkeitstafel, Quotenrechner nach § 11), 50 animierte
-Erfolge plus Mini-Erfolge und das Logbuch zum Einchecken für Bürotage.
+<h1 align="center">Präsenzregister</h1>
 
-## Starten
+<p align="center">
+  <strong>Amtliches Register der Perfekten Woche.</strong><br>
+  Fünf Tage im Büro. Am Stück. Mit Satzung, Siegel und Präsenzmeister-Würde.
+</p>
+
+<p align="center">
+  <a href="https://marc2016.github.io/Praesenzregister/"><strong>Produktseite</strong></a> ·
+  <a href="#schnellstart">Schnellstart</a> ·
+  <a href="#docker-compose">Docker Compose</a> ·
+  <a href="#api">API</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml"><img src="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml/badge.svg" alt="Docker-Image"></a>
+  <img src="https://img.shields.io/badge/ghcr.io-praesenzregister-14213d?logo=docker&logoColor=white" alt="ghcr.io">
+  <img src="https://img.shields.io/badge/amd64%20%7C%20arm64-c9962e" alt="amd64 und arm64">
+  <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten%20im%20Server-0-1f7a3f" alt="Server ohne Abhängigkeiten">
+</p>
+
+---
+
+Homeoffice ist bequem. Die **Perfekte Woche** ist es nicht: Montag bis Freitag im Büro, ohne Ausnahme.
+Das Präsenzregister macht daraus eine Disziplin mit allem, was dazugehört – einer Satzung in Paragraphen,
+Wertpunkten, Klasse A und B, Kollegen, die deine Woche beglaubigen, Plaketten wie bei der Fitness-Uhr und
+einer amtierenden Präsenzmeisterin, die den Titel so lange trägt, bis jemand eine bessere Quote hat.
+
+Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
+
+<p align="center">
+  <img src="docs/screenshots/jahresuebersicht.png" alt="Jahresübersicht mit allen Wochen eines Jahres">
+</p>
+
+## Was drin ist
+
+| | |
+| --- | --- |
+| **Logbuch** | Morgens ein Tipp auf „Im Büro einchecken“ oder „Auf Entsendung“. Nicht erfasste Tage gelten als Homeoffice, Feiertage je Bundesland rechnet die App selbst aus. |
+| **Jahresübersicht** | Jede Woche des Jahres auf einen Blick: Klasse A, Klasse B, Feiertage, Siegel. Auch für die Kalender der Kolleginnen und Kollegen – und als Animation („Jahr abspielen“). |
+| **Teilnehmer** | Alle Mitglieder in einem Raster, sortiert nach Quote (§ 11), mit Serien, Wertpunkten und Siegeln. |
+| **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a). |
+| **Erfolge & Plaketten** | 50 Erfolge, Mini-Erfolge mit Zähler, Monats-Challenges und limitierte Auszeichnungen als echte Plaketten in Bronze, Silber, Gold und Platin. |
+| **Abzeichen** | Dein Stand als SVG unter einer Kurz-URL – zum Einbetten in Wiki, Intranet oder Signatur. |
+| **Satzung** | 18 Paragraphen von „Perfekte Woche“ bis „Inkrafttreten“, dazu Wertigkeitstafel und Quotenrechner. |
+| **Verwaltung** | Admins (per E-Mail in `.env`) tragen Wochen nach und ergänzen Stammdaten, alles mit Protokoll. |
+| **Anmeldung** | E-Mail und Passwort, Passkeys oder GitHub. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/logbuch.png" alt="Logbuch"><br><sub><b>Logbuch</b> – einchecken, Monatsziel, laufende Woche</sub></td>
+    <td width="50%"><img src="docs/screenshots/erfolge.png" alt="Erfolge und Plaketten"><br><sub><b>Erfolge</b> – Plaketten, Monats-Challenges, limitierte Auszeichnungen</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/teilnehmer.png" alt="Teilnehmer-Übersicht"><br><sub><b>Teilnehmer</b> – alle Mitglieder, alle Wochen, sortiert nach Quote</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/satzung.png" alt="Satzung"><br><sub><b>Satzung</b> – mit Präambel und Ältestenrat</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/abzeichen.png" alt="Abzeichen"><br><sub><b>Abzeichen</b> – zum Einbetten</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/handy-logbuch.png" width="260" alt="Logbuch auf dem Handy">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/handy-jahresuebersicht.png" width="260" alt="Jahresübersicht auf dem Handy">
+  <br><sub>Fürs Handy gemacht: Einchecken geht auf dem Weg vom Parkhaus ins Büro.</sub>
+</p>
+
+## Schnellstart
+
+```bash
+mkdir praesenzregister && cd praesenzregister
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/marc2016/Praesenzregister/main/compose.yaml
+echo "ADMIN_EMAILS=du@firma.de" > .env
+docker compose up -d      # → http://localhost:3000
+```
+
+Mehr Einstellungen (Domain, HTTPS, GitHub-Anmeldung) unter [Docker Compose](#docker-compose).
+Die Screenshots entstehen mit erfundenen Mitgliedern über `node scripts/screenshots.mjs`.
+
+---
+
+## Starten (Entwicklung)
 
 ```bash
 npm install
