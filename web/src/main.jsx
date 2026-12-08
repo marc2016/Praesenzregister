@@ -6,6 +6,7 @@ import { Errungenschaften } from './Errungenschaften.jsx';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
 import Konto from './Konto.jsx';
 import Logbuch from './Logbuch.jsx';
+import Teilnehmer from './Teilnehmer.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
@@ -16,6 +17,7 @@ import { api } from './api.js';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
+  ['teilnehmer', 'Teilnehmer'],
   ['spielordnung', 'Spielordnung'],
   ['nachschlagewerk', 'Nachschlagewerk'],
   ['erfolge', 'Erfolge'],
@@ -350,6 +352,7 @@ function App() {
       <main>
         {(reiter === 'uebersicht' || reiter === 'spielordnung') && <Ehrentafel demo={demo} profile={profile} />}
         {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
+        {reiter === 'teilnehmer' && <Teilnehmer konto={konto} zuKonto={zuKonto} />}
         {reiter === 'spielordnung' && <Spielordnung />}
         {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
         {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
