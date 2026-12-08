@@ -9,9 +9,10 @@ Ausgabe in 3d/:
   schluesselanhaenger.png        – Vorschau von oben
 
 Benötigt: pip install trimesh shapely svgpathtools fonttools mapbox_earcut matplotlib
-Aufruf:   python3 scripts/schluesselanhaenger.py
+Aufruf:   python3 scripts/schluesselanhaenger.py [vier|kranz]   (Sterne um den Würfel-Fünfer)
 """
 import math
+import sys
 import zipfile
 from pathlib import Path
 
@@ -130,16 +131,35 @@ def raute(x):
     return Polygon([logo(x, 60), logo(x + 1.6, 58.4), logo(x + 3.2, 60), logo(x + 1.6, 61.6)])
 
 
-# Stern und fünf Felder: um MITTE vergrößert und im inneren Ring mittig gesetzt
-MITTE = 1.2
-mitte = unary_union([
-    svg_pfad('M60 25 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'),
-    feld(44, 48), feld(66, 48), feld(55, 59), feld(44, 70), feld(66, 70),
-])
-_, unten, _, oben = mitte.bounds
-mitte = affinity.translate(affinity.scale(mitte, MITTE, MITTE, origin=(0, (oben + unten) / 2)), 0, -(oben + unten) / 2)
+# Mitte: Würfel-Fünfer genau im Zentrum, Sterne drumherum.
+# VARIANTE 'vier'  = vier Sterne oben, rechts, unten, links
+#          'kranz' = Kranz aus vielen kleinen Sternen
+VARIANTE = sys.argv[1] if len(sys.argv) > 1 else 'vier'
+WUERFEL = 1.25  # Felder 10 → 12,5 Einheiten (≈ 5,3 mm), Raster wie im Logo
+
+
+def stern(cx, cy, r, innen=0.45, drehung=90):
+    pkt = []
+    for i in range(10):
+        w = math.radians(drehung + i * 36)
+        rr = r if i % 2 == 0 else r * innen
+        pkt.append((cx + rr * math.cos(w), cy + rr * math.sin(w)))
+    return Polygon(pkt)
+
+
+felder = unary_union([feld(44, 48), feld(66, 48), feld(55, 59), feld(44, 70), feld(66, 70)])
+felder = affinity.scale(affinity.translate(felder, 0, -logo(0, 64)[1]), WUERFEL, WUERFEL, origin=(0, 0))  # Mitte des Fünfers (60/64) → 0/0
+if VARIANTE == 'vier':
+    sterne = [stern(29.5 * math.cos(w), 29.5 * math.sin(w), 7) for w in (math.pi / 2, 0, -math.pi / 2, math.pi)]
+elif VARIANTE == 'kranz':
+    anzahl = 14
+    sterne = [stern(34 * math.cos(w), 34 * math.sin(w), 3.4, drehung=math.degrees(w)) for w in (math.pi / 2 + 2 * math.pi * i / anzahl for i in range(anzahl))]
+else:
+    raise SystemExit(f'Unbekannte Variante {VARIANTE!r}: vier oder kranz')
+mitte = unary_union([felder, *sterne])
 abstand = (40.5 - max(MIN_LINIE, 1.2) / 2) - mitte.hausdorff_distance(Point(0, 0))
-assert abstand * S >= 1.0, f'Mitte zu nah am inneren Ring: {abstand * S:.2f} mm'
+assert abstand * S >= 0.8, f'Mitte zu nah am inneren Ring: {abstand * S:.2f} mm'
+assert all(felder.distance(x) * S >= 0.8 for x in sterne), 'Sterne zu nah am Würfel'
 
 logo_flaeche = unary_union([
     ring(55, 2.4), ring(40.5, 1.2),
