@@ -1,5 +1,5 @@
 // Kopf, Reiter und Hash-Navigation.
-import { test, expect, oeffneReiter } from './hilfen.js';
+import { test, expect, oeffneReiter, reiterKnopf, neuesKonto, perfekteWoche, KW49 } from './hilfen.js';
 
 // Der Konto-Bereich hat für Gäste keine Überschrift, sondern den Umschalter Anmelden/Registrieren
 async function pruefeBereich(page, ueberschrift) {
@@ -34,7 +34,8 @@ for (const [label, hash, ueberschrift] of REITER) {
     await page.goto('/');
     await oeffneReiter(page, label);
     await expect(page).toHaveURL(new RegExp(`#${hash}$`));
-    await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: label, exact: true })).toHaveClass(/aktiv/);
+    await expect(reiterKnopf(page, label)).toHaveClass(/aktiv/);
+    await expect(reiterKnopf(page, label)).toHaveAttribute('aria-current', 'page');
     await pruefeBereich(page, ueberschrift);
   });
 
@@ -75,14 +76,124 @@ test('Logbuch verlangt für Gäste eine Anmeldung und führt zum Konto', async (
   await expect(page.locator('main .umschalter')).toBeVisible();
 });
 
-test('Mobil: kein Reiter ist breiter als der Bildschirm, der aktive Reiter ist sichtbar', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'nur auf dem Handy');
-  for (const id of ['uebersicht', 'spielordnung', 'nachschlagewerk', 'erfolge', 'abzeichen', 'logbuch', 'konto']) {
+// Weder die Seite noch ein Element darin darf seitlich scrollen
+async function pruefeKeinSeitlichesScrollen(page, wo) {
+  const breite = page.viewportSize().width;
+  const befund = await page.evaluate(() => ({
+    seite: document.documentElement.scrollWidth,
+    innen: innerWidth,
+    scroller: [...document.querySelectorAll('body *')]
+      .filter((el) => el.getClientRects().length && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className} (${el.scrollWidth} > ${el.clientWidth})`),
+  }));
+  expect(befund.seite, `${wo}: die Seite läuft seitlich über`).toBeLessThanOrEqual(befund.innen);
+  // Auf dem Handy zoomt der Browser bei Überbreite heraus, dann wächst auch innerWidth
+  expect(befund.innen, `${wo}: die Seite ist breiter als der Bildschirm`).toBeLessThanOrEqual(breite);
+  expect(befund.scroller, `${wo}: Elemente scrollen seitlich`).toEqual([]);
+}
+
+const ALLE = REITER.map(([, hash]) => hash);
+
+async function pruefeAlleReiter(page) {
+  for (const id of ALLE) {
     await page.goto(`/#${id}`);
     await page.reload();
     await expect(page.locator('main > *').first()).toBeVisible();
-    const breite = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
-    expect(breite[0], `#${id} läuft seitlich über`).toBeLessThanOrEqual(breite[1]);
-    await expect(page.getByRole('navigation', { name: 'Bereiche' }).locator('button.aktiv')).toBeInViewport();
+    if (id === 'uebersicht') await expect(page.locator('.kalender .zelle').first()).toBeVisible();
+    if (id === 'erfolge' || id === 'abzeichen') await expect(page.getByRole('combobox', { name: 'Spieler' })).toBeVisible();
+    if (id === 'logbuch') await expect(page.locator('main .laden')).toHaveCount(0);
+    await pruefeKeinSeitlichesScrollen(page, `#${id}`);
+    // Menü aufgeklappt
+    await page.getByRole('button', { name: /^Menü/ }).click();
+    await expect(page.locator('.reiter-liste')).toBeVisible();
+    await pruefeKeinSeitlichesScrollen(page, `#${id} mit offenem Menü`);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.reiter-liste')).toBeHidden();
   }
+  // Dialoge und Details
+  await page.goto('/#uebersicht');
+  await page.locator('.kalender .zelle').nth(200).click();
+  await expect(page.locator('.wochenakte')).toBeVisible();
+  await pruefeKeinSeitlichesScrollen(page, 'Wochenakte');
+  await page.goto('/#erfolge');
+  await page.locator('.errungenschaft').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await pruefeKeinSeitlichesScrollen(page, 'Urkunde einer Errungenschaft');
+  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
+  await page.locator('.erfolg').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await pruefeKeinSeitlichesScrollen(page, 'Urkunde eines Erfolgs');
+}
+
+const LANGER_NAME = 'Maximiliane-Friederike Langnamige-Superkalifragilistisch';
+
+for (const [titel, viewport] of [['Pixel 7', null], ['360 px', { width: 360, height: 740 }]]) {
+  test.describe(`Mobil (${titel}): nichts scrollt seitlich`, () => {
+    if (viewport) test.use({ viewport });
+    test.beforeEach(({ isMobile }) => { test.skip(!isMobile, 'nur auf dem Handy'); });
+
+    test('als Gast in allen Reitern', async ({ page }) => {
+      await pruefeAlleReiter(page);
+    });
+
+    test('angemeldet mit Logbuch-Einträgen in allen Reitern', async ({ page }) => {
+      await neuesKonto(page, { name: `${LANGER_NAME} ${Date.now() % 1000}` });
+      await perfekteWoche(page, KW49.slice(0, 4));
+      await perfekteWoche(page, ['2026-12-07', '2026-12-08'], 'entsendung');
+      await pruefeAlleReiter(page);
+      // „Neu verdient“: der Freitag macht KW 49 perfekt
+      await page.goto('/#logbuch');
+      await page.getByRole('button', { name: 'Vorige Woche' }).click();
+      await page.getByRole('combobox', { name: 'Fr 04.12.' }).selectOption('buero');
+      await expect(page.getByRole('dialog', { name: /^Neu verdient/ })).toBeVisible();
+      await pruefeKeinSeitlichesScrollen(page, 'Neu verdient');
+    });
+  });
+}
+
+test('Mobil: Menü-Knopf zeigt den Bereich und klappt die Reiter auf', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'nur auf dem Handy');
+  await page.goto('/#spielordnung');
+  const nav = page.getByRole('navigation', { name: 'Bereiche' });
+  const menue = nav.getByRole('button', { name: /^Menü/ });
+  await expect(menue).toHaveText('Spielordnung');
+  await expect(menue).toHaveAttribute('aria-expanded', 'false');
+  // Zugeklappt sind die Reiter verborgen
+  await expect(nav.getByRole('button', { name: 'Erfolge', exact: true })).toBeHidden();
+
+  await menue.click();
+  await expect(menue).toHaveAttribute('aria-expanded', 'true');
+  for (const [label] of REITER) await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Spielordnung', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  // Die Liste liegt im Bild
+  await expect(nav.getByRole('button', { name: 'Konto', exact: true })).toBeInViewport();
+
+  await nav.getByRole('button', { name: 'Erfolge', exact: true }).click();
+  await expect(page).toHaveURL(/#erfolge$/);
+  await expect(page.locator('main h2').first()).toHaveText(/Amtlicher Erfolgskatalog/);
+  await expect(menue).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav.getByRole('button', { name: 'Erfolge', exact: true })).toBeHidden();
+  await expect(menue).toHaveText('Erfolge');
+  await expect(menue).toHaveAccessibleName('Menü, aktueller Bereich: Erfolge');
+
+  // Schließen ohne Auswahl: Tippen neben das Menü und Escape
+  await menue.click();
+  await expect(page.locator('.reiter-liste')).toBeVisible();
+  await page.mouse.click(200, 600);
+  await expect(page.locator('.reiter-liste')).toBeHidden();
+  await expect(page).toHaveURL(/#erfolge$/);
+  await menue.click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.reiter-liste')).toBeHidden();
+  await expect(menue).toBeInViewport();
+});
+
+test('Desktop: Reiterleiste ohne Menü-Knopf', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'nur auf dem Desktop');
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Bereiche' });
+  await expect(nav.getByRole('button', { name: /^Menü/ })).toBeHidden();
+  for (const [label] of REITER) await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
+  await pruefeKeinSeitlichesScrollen(page, 'Desktop');
 });

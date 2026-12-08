@@ -1,5 +1,5 @@
 // Erfolge und Abzeichen aus echten Logbuch-Einträgen.
-import { test, expect, neuesKonto, perfekteWoche } from './hilfen.js';
+import { test, expect, neuesKonto, perfekteWoche, oeffneReiter } from './hilfen.js';
 
 test('Erfolge: eigenes Profil vorausgewählt, Freischaltungen aus dem Logbuch', async ({ page }) => {
   const ich = await neuesKonto(page);
@@ -19,7 +19,7 @@ test('Erfolge: eigenes Profil vorausgewählt, Freischaltungen aus dem Logbuch', 
   await wahl.selectOption('kollege');
   await expect(page.locator('.hinweis').first()).toContainText('(Beispieldaten)');
   // Auswahl bleibt beim Wechsel zum Abzeichen erhalten
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Abzeichen', exact: true }).click();
+  await oeffneReiter(page, 'Abzeichen');
   await expect(page.getByRole('img', { name: 'Abzeichen von Kollege' })).toBeVisible();
 });
 

@@ -33,9 +33,18 @@ export const stammdaten = (ueber = {}) => ({
   ...ueber,
 });
 
+// Reiter wählen – auf dem Handy stecken die Reiter im Menü, das dafür erst aufgeklappt wird
 export async function oeffneReiter(page, name) {
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name, exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Bereiche' });
+  await expect(nav).toBeVisible();
+  const menue = nav.getByRole('button', { name: /^Menü/ });
+  if (await menue.isVisible() && (await menue.getAttribute('aria-expanded')) !== 'true') await menue.click();
+  await nav.getByRole('button', { name, exact: true }).click();
 }
+
+// Der Reiter-Button, auch wenn er im zugeklappten Menü steckt
+export const reiterKnopf = (page, name) =>
+  page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name, exact: true, includeHidden: true });
 
 export const KW49 = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'];
 

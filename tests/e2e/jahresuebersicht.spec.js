@@ -79,6 +79,30 @@ test('„Jahr abspielen“ blendet Wochen nacheinander ein', async ({ page }) =>
   await expect(page.locator('.zaehler').filter({ hasText: 'Beste Serie' })).toBeVisible({ timeout: 5_000 });
 });
 
+test('Mobil: Kalender senkrecht in zwei Halbjahresblöcken, ohne seitliches Scrollen', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'nur auf dem Handy');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // Lage ohne Einblend-Animation messen
+  const box = (titel) => page.locator(`.zelle[title^="${titel}"]`).boundingBox();
+  const [mo1, fr1, mo2, mo27] = await Promise.all([box('KW 1 · Mo'), box('KW 1 · Fr'), box('KW 2 · Mo'), box('KW 27 · Mo')]);
+  // Mo–Fr nebeneinander in einer Zeile, Wochen untereinander
+  expect(Math.abs(fr1.y - mo1.y)).toBeLessThan(1);
+  expect(fr1.x).toBeGreaterThan(mo1.x);
+  expect(Math.abs(mo2.x - mo1.x)).toBeLessThan(1);
+  expect(mo2.y).toBeGreaterThan(mo1.y);
+  // Juli beginnt den zweiten Block rechts daneben, wieder oben
+  expect(mo27.x).toBeGreaterThan(fr1.x);
+  expect(Math.abs(mo27.y - mo1.y)).toBeLessThan(1);
+  await expect(page.locator('.kalender .k-monat').filter({ hasText: 'Jul' })).toBeVisible();
+  // nach dem Einblenden (Rahmen wachsen kurz über ihre Zeile hinaus)
+  await expect.poll(() => page.locator('.kalender-huelle').evaluate((el) => el.scrollWidth - el.clientWidth), { timeout: 5000 }).toBeLessThanOrEqual(0);
+  // Rahmen einer Perfekten Woche liegt waagerecht über ihren fünf Tagen
+  const rahmen = await page.locator('.wochen-rahmen').first().boundingBox();
+  expect(rahmen.width).toBeGreaterThan(rahmen.height * 3);
+  // Auswahl einer Woche holt die Wochenakte ins Bild
+  await page.locator('.zelle[title^="KW 20 · Mo"]').click();
+  await expect(page.locator('.wochenakte')).toBeInViewport();
+});
+
 test.describe('ohne Server-API', () => {
   test.use({ erlaubteKonsolenfehler: /status of 500/ });
   test('keine Beispieldaten, nur der Hinweis auf den Server', async ({ page }) => {
