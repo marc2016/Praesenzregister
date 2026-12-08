@@ -6,50 +6,38 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { regelwerk, wertigkeitstafel } from '../shared/regelwerk.js';
 import { erfolge, miniErfolge, KATEGORIEN } from '../shared/erfolge.js';
-import { berechneStatistik } from '../shared/statistik.js';
 import { demoKalender, DEMO_PERSONEN } from '../shared/kalender.js';
 import { feiertage } from '../shared/feiertage.js';
 import { alleProfile } from '../shared/profil.js';
 import { abzeichenSvg } from '../shared/abzeichen.js';
 import { erstelleKonten } from './konten.js';
+import { erstelleLogbuch } from './logbuch.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
 const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, '..', 'data');
-const DATEN = path.join(DATEN_ORDNER, 'logbuch.json');
 const PORT = Number(process.env.PORT) || 3000;
 const konten = erstelleKonten(DATEN_ORDNER);
+const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
 
-// Tracking ist vorgesehen, aber noch nicht freigeschaltet.
-const TRACKING_AKTIV = process.env.TRACKING === '1';
 
 const ohnePruefung = (liste) => liste.map(({ pruefe, ...rest }) => ({ ...rest, automatisch: Boolean(pruefe) }));
-
-async function ladeLogbuch() {
-  if (!existsSync(DATEN)) return [];
-  return JSON.parse(await readFile(DATEN, 'utf8'));
-}
 
 const routen = {
   'GET /api/regelwerk': async () => ({ ...regelwerk, wertigkeitstafel }),
   'GET /api/erfolge': async () => ({ kategorien: KATEGORIEN, erfolge: ohnePruefung(erfolge), miniErfolge: ohnePruefung(miniErfolge) }),
-  'GET /api/personen': async () => ({ beispieldaten: !TRACKING_AKTIV, personen: DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) }),
+  'GET /api/personen': async () => ({ beispieldaten: true, personen: DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) }),
   'GET /api/kalender': async (req, url) => {
     const jahr = Number(url.searchParams.get('jahr')) || 2026;
+    if (url.searchParams.get('person') === 'selbst') {
+      try { return await logbuch.kalender(req, jahr); } catch (e) { if (typeof e.code === 'number') return [e.code, { fehler: e.message }]; throw e; }
+    }
     const person = DEMO_PERSONEN.find((p) => p.id === url.searchParams.get('person')) || DEMO_PERSONEN[0];
-    return { beispieldaten: !TRACKING_AKTIV, feiertage: feiertage(jahr, person.bundesland), wochen: demoKalender(person.id, jahr) };
+    return { beispieldaten: true, feiertage: feiertage(jahr, person.bundesland), wochen: demoKalender(person.id, jahr) };
   },
-  'GET /api/profile': async () => ({ beispieldaten: !TRACKING_AKTIV, profile: alleProfile().map(({ erfolge, ...p }) => ({ ...p, erfolge: erfolge.map((e) => e.id) })) }),
-  'GET /api/logbuch': async () => {
-    const eintraege = await ladeLogbuch();
-    return { trackingAktiv: TRACKING_AKTIV, eintraege, statistik: berechneStatistik(eintraege) };
-  },
+  'GET /api/profile': async () => ({ beispieldaten: true, profile: alleProfile().map(({ erfolge, ...p }) => ({ ...p, erfolge: erfolge.map((e) => e.id) })) }),
   // § 14a: Beglaubigung durch genau einen anderen Spieler – vorgesehen
   'POST /api/logbuch/bestaetigen': async () => [501, { fehler: 'Beglaubigung ist vorgesehen (§ 14a) und kommt mit dem Logbuch.' }],
-  'POST /api/logbuch': async () => {
-    if (!TRACKING_AKTIV) return [501, { fehler: 'Das Logbuch ist vorgesehen, aber noch nicht freigeschaltet (§ 14).' }];
-    return [501, { fehler: 'Speichern folgt in der nächsten Ausbaustufe.' }];
-  },
 };
 
 // Konto-Routen: Antwort { cookie?, daten }, Fehler mit .code
@@ -65,6 +53,8 @@ const kontoRouten = {
   'POST /api/konto/passkey/entfernen': (req, d) => konten.passkeyEntfernen(req, d),
   'POST /api/konto/passkey/optionen-anmelden': (req) => konten.passkeyOptionenAnmelden(req),
   'POST /api/konto/passkey/anmelden': (req, d) => konten.passkeyAnmelden(req, d),
+  'GET /api/logbuch': (req) => logbuch.lesen(req),
+  'POST /api/logbuch': (req, d) => logbuch.eintragen(req, d),
 };
 
 function leseJson(req) {

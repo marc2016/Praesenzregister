@@ -5,7 +5,8 @@
 import { bewerteWoche } from './regelwerk.js';
 import { erfolge } from './erfolge.js';
 
-const wochenIndex = (e) => e.jahr * 53 + e.kw;
+// Fortlaufende Wochennummer; mit Montagsdatum auch über Jahre mit 52 Wochen hinweg lückenlos
+const wochenIndex = (e) => (e.montag ? Math.round(Date.parse(e.montag) / 6048e5) : e.jahr * 53 + e.kw);
 
 export function berechneStatistik(eintraege = []) {
   const wochen = [...eintraege]
@@ -13,7 +14,8 @@ export function berechneStatistik(eintraege = []) {
     .map((e) => ({ ...e, ...bewerteWoche(e) }));
 
   const s = {
-    eintraege: wochen.length, gesamt: 0, klasseA: 0, klasseB: 0, wpGesamt: 0,
+    // leer: Woche ohne eigenen Eintrag (nur aus dem Kalender ergänzt)
+    eintraege: wochen.filter((w) => !w.leer).length, gesamt: 0, klasseA: 0, klasseB: 0, wpGesamt: 0,
     maxImJahr: 0, maxWpImJahr: 0, maxEntsendung: 0, genauEinEntsendungstag: false,
     aktuelleSerie: 0, besteSerie: 0, besteSerieA: 0, serienAb3: 0, bestmarkeGebrochen: false,
     angekuendigtGeschafft: 0, angekuendigtGescheitert: 0, monate: [], ziele: [],

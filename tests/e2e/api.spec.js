@@ -72,19 +72,12 @@ test.describe('API', () => {
     }
   });
 
-  test('GET /api/logbuch: Tracking aus, leere Statistik', async ({ request }) => {
-    const d = await (await request.get('/api/logbuch')).json();
-    expect(d.trackingAktiv).toBe(false);
-    expect(d.eintraege).toEqual([]);
-    expect(d.statistik).toMatchObject({ gesamt: 0, besteSerie: 0, wpGesamt: 0, freigeschaltet: [] });
-  });
-
-  test('POST /api/logbuch und /bestaetigen antworten mit 501', async ({ request }) => {
-    for (const pfad of ['/api/logbuch', '/api/logbuch/bestaetigen']) {
-      const r = await request.post(pfad, { data: {} });
-      expect(r.status()).toBe(501);
-      expect((await r.json()).fehler).toBeTruthy();
-    }
+  test('GET /api/logbuch ohne Anmeldung, POST verlangt Anmeldung, Beglaubigung noch 501', async ({ request }) => {
+    expect(await (await request.get('/api/logbuch')).json()).toEqual({ angemeldet: false });
+    expect((await request.post('/api/logbuch', { data: { datum: '2026-12-09', art: 'buero' } })).status()).toBe(401);
+    expect((await request.get('/api/kalender?person=selbst')).status()).toBe(401);
+    const r = await request.post('/api/logbuch/bestaetigen', { data: {} });
+    expect(r.status()).toBe(501);
   });
 
   test('unbekannte API-Pfade und falsche Methoden liefern 404', async ({ request }) => {

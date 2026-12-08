@@ -51,13 +51,27 @@ export default function Jahresuebersicht() {
   const [kopf, setKopf] = useState(null); // Abspielposition; null = alles sichtbar
   const [lauf, setLauf] = useState(0); // erzwingt neue Einblend-Animation
 
-  useEffect(() => { holeJson('/api/personen', () => ({ personen: DEMO_PERSONEN })).then((d) => setPersonen(d.personen)); }, []);
+  useEffect(() => {
+    // Angemeldet mit Stammdaten: das eigene Jahr aus dem Logbuch steht vorne und ist vorausgewählt
+    Promise.all([
+      holeJson('/api/personen', () => ({ personen: DEMO_PERSONEN })),
+      holeJson('/api/konto', () => null),
+    ]).then(([d, konto]) => {
+      const selbst = konto && !konto.stammdatenFehlen
+        ? [{ id: 'selbst', name: `${konto.name} (Logbuch)`, geschlecht: konto.geschlecht, bundesland: konto.bundesland, eintritt: konto.eintritt }] : [];
+      setPersonen([...selbst, ...d.personen]);
+      if (selbst.length) setPerson('selbst');
+    });
+  }, []);
   useEffect(() => {
     setDaten(null); setAuswahl(null); setKopf(null);
+    let aktuell = true; // verspätete Antworten einer vorher gewählten Person verwerfen
     holeJson(`/api/kalender?person=${person}&jahr=2026`, () => ({ beispieldaten: true, feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
+      if (!aktuell) return;
       setDaten({ ...d, wochen: d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus })) });
       setLauf((x) => x + 1);
     });
+    return () => { aktuell = false; };
   }, [person]);
 
   useEffect(() => {

@@ -172,6 +172,9 @@ export function erstelleKonten(datenOrdner) {
 
     anbieter: () => ({ daten: { github: githubAktiv } }),
 
+    // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
+    aktuellerBenutzer: (req) => aktueller(req),
+
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
     githubStart(req) {
       if (!githubAktiv) throw fehler(404, 'Anmeldung mit GitHub ist nicht eingerichtet.');

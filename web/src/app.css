@@ -76,9 +76,6 @@ input[type=date], input[type=number], input[type=week] { font: inherit; padding:
 .kennzahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
 .kennzahlen div { background: var(--papier); border: 1px solid var(--linie); border-radius: 6px; padding: 12px; font-size: 13px; color: var(--grau); text-align: center; }
 .kennzahlen span { display: block; font: 700 28px var(--serif); color: var(--navy); }
-.eintrag fieldset { border: 1px dashed #cfc6b0; border-radius: 6px; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; opacity: .6; }
-.eintrag label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
-.eintrag .haken { display: flex; gap: 6px; align-items: center; }
 footer { text-align: center; color: var(--grau); font-size: 13px; padding: 0 16px 32px; font-family: var(--serif); font-style: normal; }
 
 @media (max-width: 640px) {
@@ -189,8 +186,22 @@ body { background: var(--papier); }
 .beglaubigt { display: flex; align-items: center; gap: 10px; margin-top: 8px; font: 600 14px var(--sans); color: var(--tinte); }
 .beglaubigt .siegel { animation: siegelDruck .6s cubic-bezier(.2,1.4,.4,1) both; }
 .unbeglaubigt { margin-top: 6px; font-size: 13px; color: var(--grau); }
-.beglaubigung-muster { display: flex; align-items: center; gap: 14px; border: 1px dashed #cfc6b0; border-radius: 6px; padding: 12px 14px; opacity: .75; }
-.beglaubigung-muster .knopf { margin-left: auto; }
+.einchecken { border: 2px solid var(--gold); border-radius: 10px; padding: 18px; margin: 12px 0 16px; background: var(--papier); }
+.einchecken-datum { font: 700 18px var(--serif); color: var(--navy); margin-bottom: 12px; }
+.check-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+.knopf.gross { padding: 14px 22px; font-size: 16px; flex: 1 1 200px; }
+.eingecheckt { display: flex; align-items: center; gap: 14px; }
+.eingecheckt .knopf { margin-left: auto; }
+.haken-gross { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #1f6f5c; color: #fff; font-size: 24px; font-weight: 700; flex: none; }
+.wochen-kopf { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.wochen-kopf h3 { flex: 1; text-align: center; margin: 0; border: 0; }
+.woche-tage { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
+.woche-tage .akte-tag { display: grid; gap: 6px; align-content: start; animation: none; }
+.woche-tage select { width: 100%; font-size: 13px; padding: 4px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .2); }
+.wochen-urteil { font-weight: 600; margin: 4px 0 10px; }
+.wochen-urteil.perfekt { color: #1f6f5c; } .wochen-urteil.verfehlt { color: var(--rot); }
+@media (max-width: 560px) { .woche-tage { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .einchecken-datum { color: #f3d27a; } }
 
 /* Goldene Rahmen um Perfekte Wochen: ein sauberer Rahmen je Woche statt Schatten je Zelle */
 .wochen-rahmen { margin: -3px; border-radius: 6px; pointer-events: none; z-index: 1; border: 2px solid var(--rahmen);

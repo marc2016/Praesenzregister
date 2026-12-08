@@ -4,6 +4,7 @@ import { regelwerk, wertigkeitstafel, bewerteWoche, quote, EHRENTAFEL, titel } f
 import { erfolge, miniErfolge, KATEGORIEN } from '../../shared/erfolge.js';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
 import Konto from './Konto.jsx';
+import Logbuch from './Logbuch.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
@@ -263,47 +264,10 @@ function Abzeichen({ profile, person, setPerson }) {
   );
 }
 
-function Logbuch({ daten }) {
-  const s = daten?.statistik;
-  return (
-    <section className="blatt">
-      <h2>Logbuch <span className="ref">§ 14</span></h2>
-      <div className="stempel">In Vorbereitung</div>
-      <p>Das Logbuch ist vorgesehen, aber noch nicht freigeschaltet. Künftig werden hier nur Büro- und Entsendungstage eingetragen. Alles andere gilt automatisch als Homeoffice, Feiertage kommen aus dem Bundesland.</p>
-      <div className="kennzahlen">
-        <div><span>{s?.gesamt ?? 0}</span>Perfekte Wochen</div>
-        <div><span>{s?.aktuelleSerie ?? 0}</span>Aktuelle Serie</div>
-        <div><span>{s?.besteSerie ?? 0}</span>Bestmarke</div>
-        <div><span>{s?.wpGesamt ?? 0}</span>Wertpunkte</div>
-      </div>
-      <form className="eintrag" onSubmit={(e) => e.preventDefault()}>
-        <fieldset disabled>
-          <legend>Neuer Eintrag</legend>
-          <label>Kalenderwoche<input type="week" /></label>
-          {['Mo', 'Di', 'Mi', 'Do', 'Fr'].map((t) => (
-            <label key={t}>{t}<select defaultValue=""><option value="">Homeoffice</option><option value="buero">Büro</option><option value="entsendung">Entsendung</option></select></label>
-          ))}
-          <label className="haken"><input type="checkbox" /> Am Montag angekündigt</label>
-          <button className="knopf">Eintragen</button>
-        </fieldset>
-      </form>
-      <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
-      <p className="hinweis">Hier erscheinen Perfekte Wochen von Kolleginnen und Kollegen. Eine Bestätigung genügt – die Woche erhält dann das Siegel.</p>
-      <div className="beglaubigung-muster">
-        <span className="siegel gross">✓</span>
-        <div><strong>Beispiel: Kollege · KW 49</strong><div className="hinweis">5 Bürotage · Klasse A · 100 WP</div></div>
-        <button className="knopf" disabled>Bestätigen</button>
-      </div>
-    </section>
-  );
-}
-
 function App() {
   const [reiter, setReiter] = useState(() => location.hash.slice(1) || 'uebersicht');
-  const [logbuch, setLogbuch] = useState(null);
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
   useEffect(() => { const h = () => setReiter(location.hash.slice(1) || 'uebersicht'); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
-  useEffect(() => { fetch('/api/logbuch').then((r) => r.json()).then(setLogbuch).catch(() => {}); }, []);
   const profile = useMemo(() => alleProfile(), []);
   const [person, setPerson] = useState('ich');
   return (
@@ -316,7 +280,7 @@ function App() {
         {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
         {reiter === 'erfolge' && <Erfolge profile={profile} person={person} setPerson={setPerson} />}
         {reiter === 'abzeichen' && <Abzeichen profile={profile} person={person} setPerson={setPerson} />}
-        {reiter === 'logbuch' && <Logbuch daten={logbuch} />}
+        {reiter === 'logbuch' && <Logbuch zuKonto={() => setReiter('konto')} />}
         {reiter === 'konto' && <Konto />}
       </main>
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>

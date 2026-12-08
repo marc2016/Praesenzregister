@@ -1,24 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';
+import { api } from './api.js';
 
 const b64 = {
   zuPuffer: (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0)),
   vonPuffer: (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
 };
-
-async function api(pfad, daten, methode = daten === undefined ? 'GET' : 'POST') {
-  const r = await fetch(pfad, {
-    method: methode, credentials: 'same-origin',
-    headers: daten === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: daten === undefined ? undefined : JSON.stringify(daten),
-  });
-  const typ = r.headers.get('content-type') || '';
-  if (!typ.includes('json')) throw Object.assign(new Error('Kein Server erreichbar.'), { ohneServer: true });
-  const j = await r.json();
-  if (!r.ok) throw Object.assign(new Error(j.fehler || 'Unbekannter Fehler'), { status: r.status });
-  return j;
-}
 
 const passkeyMoeglich = () => typeof window !== 'undefined' && !!window.PublicKeyCredential;
 

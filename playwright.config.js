@@ -33,7 +33,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/personen`,
     reuseExistingServer: false,
     env: {
-      PORT: String(PORT), DATA_DIR, SESSION_SECRET: 'test-geheimnis',
+      PORT: String(PORT), DATA_DIR, SESSION_SECRET: 'test-geheimnis', HEUTE: '2026-12-09', NACHTRAGEN_TAGE: '14',
       GITHUB_CLIENT_ID: 'test-client', GITHUB_CLIENT_SECRET: 'test-geheim',
       GITHUB_URL: `http://localhost:${GITHUB_PORT}`, GITHUB_API_URL: `http://localhost:${GITHUB_PORT}/api`,
     },

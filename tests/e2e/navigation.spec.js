@@ -65,13 +65,10 @@ test('Spielordnung zeigt Präambel, vier Teile und alle Paragraphen', async ({ p
   await expect(page.locator('.paragraph').filter({ hasText: '§ 12b' })).toContainText('Gründungs-Großmeister');
 });
 
-test('Logbuch ist vorbereitet, Eingaben gesperrt', async ({ page }) => {
+test('Logbuch verlangt für Gäste eine Anmeldung und führt zum Konto', async ({ page }) => {
   await page.goto('/#logbuch');
-  await expect(page.locator('.stempel')).toHaveText('In Vorbereitung');
-  await expect(page.locator('.kennzahlen > div')).toHaveCount(4);
-  await expect(page.locator('.kennzahlen span').first()).toHaveText('0');
-  await expect(page.locator('form.eintrag fieldset')).toHaveAttribute('disabled', '');
-  for (const feld of await page.locator('form.eintrag').locator('input, select').all()) await expect(feld).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Eintragen' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Bestätigen' })).toBeDisabled();
+  await expect(page.locator('.stempel')).toHaveText('Anmeldung nötig');
+  await page.getByRole('button', { name: 'Anmelden oder registrieren' }).click();
+  await expect(page).toHaveURL(/#konto$/);
+  await expect(page.locator('main .umschalter')).toBeVisible();
 });

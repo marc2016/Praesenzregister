@@ -2,7 +2,7 @@
 
 Web-App zur Offiziellen Spielordnung der Perfekten Woche: Jahresübersicht pro Person,
 Spielordnung, Nachschlagewerk (Wertigkeitstafel, Quotenrechner nach § 11), 50 animierte
-Erfolge plus Mini-Erfolge und das vorbereitete Logbuch.
+Erfolge plus Mini-Erfolge und das Logbuch zum Einchecken für Bürotage.
 
 ## Starten
 
@@ -46,17 +46,24 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 
 ## API
 
-- `GET /api/personen` – Spieler
-- `GET /api/kalender?person=ich&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche
-- `GET /api/logbuch` – Einträge, Statistik, freigeschaltete Erfolge
-- `POST /api/logbuch` – vorgesehen, antwortet derzeit mit 501
+- `GET /api/personen` – Beispielspieler
+- `GET /api/kalender?person=ich&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche; `person=selbst` liefert das eigene Jahr aus dem Logbuch (Anmeldung nötig)
+- `GET /api/logbuch` – eigener Stand: heute, Wochen im Nachtrag-Zeitraum, Statistik (ohne Anmeldung `{ angemeldet: false }`)
+- `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
 
-## Tracking (vorgesehen)
+## Logbuch (§ 14)
 
-Das Logbuch ist vorbereitet, aber noch nicht freigeschaltet. Nächste Schritte:
-1. `POST /api/logbuch` implementieren und Einträge in `data/logbuch.json` (oder einer DB) speichern.
-2. `/api/kalender` aus echten Einträgen statt aus `demoKalender()` speisen.
-3. Mit `TRACKING=1 npm start` freischalten; Erfolge werden dann über `berechneStatistik()` automatisch verliehen.
+Angemeldete Spieler checken im Reiter *Logbuch* für heute ein („Im Büro“ oder „Auf Entsendung“) und können
+Tage nachtragen. Jeder vergangene Arbeitstag ohne Eintrag gilt als Homeoffice, Feiertage kommen aus dem Bundesland.
+Die Jahresübersicht zeigt angemeldeten Spielern ihr eigenes Jahr aus dem Logbuch. Einträge liegen in `data/logbuch.json`.
+
+| Variable | Zweck |
+| --- | --- |
+| `NACHTRAGEN_TAGE` | Wie viele Tage rückwirkend nachgetragen werden darf (Standard 14) |
+| `ZEITZONE` | Zeitzone für „heute“ (Standard `Europe/Berlin`) |
+
+Noch offen: Beglaubigung (§ 14a), Ankündigung (§ 15) sowie Erfolge und Abzeichen aus echten Einträgen
+(sie zeigen weiterhin die Beispielspieler).
 
 ## Neu
 
@@ -76,8 +83,7 @@ docker run -d --name praesenzregister -p 3000:3000 \
   ghcr.io/marc2016/praesenzregister:latest
 ```
 
-Ein Image reicht: Der Server liefert App und API gemeinsam aus. Das Logbuch liegt im Volume `/app/data`.
-Mit `-e TRACKING=1` wird das Logbuch freigeschaltet, sobald es implementiert ist.
+Ein Image reicht: Der Server liefert App und API gemeinsam aus. Konten und Logbuch liegen im Volume `/app/data`.
 
 ## Konten und Passkeys
 
