@@ -19,6 +19,11 @@ const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) :
 const PORT = Number(process.env.PORT) || 3000;
 const konten = erstelleKonten(DATEN_ORDNER);
 const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
+// Beispielspieler und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,
+// und die App verlangt eine Anmeldung.
+const BEISPIELDATEN = process.env.BEISPIELDATEN === '1';
+const anmeldungNoetig = [401, { fehler: 'Bitte anmelden.' }];
+async function angemeldet(req) { try { await konten.aktuellerBenutzer(req); return true; } catch { return false; } }
 
 
 const ohnePruefung = (liste) => liste.map(({ pruefe, ...rest }) => ({ ...rest, automatisch: Boolean(pruefe) }));
@@ -26,10 +31,14 @@ const ohnePruefung = (liste) => liste.map(({ pruefe, ...rest }) => ({ ...rest, a
 const routen = {
   'GET /api/regelwerk': async () => ({ ...regelwerk, wertigkeitstafel }),
   'GET /api/erfolge': async () => ({ kategorien: KATEGORIEN, erfolge: ohnePruefung(erfolge), miniErfolge: ohnePruefung(miniErfolge) }),
-  'GET /api/personen': async () => ({ beispieldaten: true, personen: DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) }),
+  'GET /api/konfig': async () => ({ beispieldaten: BEISPIELDATEN }),
+  'GET /api/personen': async () => ({
+    beispieldaten: BEISPIELDATEN,
+    personen: BEISPIELDATEN ? DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) : [],
+  }),
   'GET /api/kalender': async (req, url) => {
     const jahr = Number(url.searchParams.get('jahr')) || 2026;
-    if (url.searchParams.get('person') === 'selbst') {
+    if (url.searchParams.get('person') === 'selbst' || !BEISPIELDATEN) {
       try { return await logbuch.kalender(req, jahr); } catch (e) { if (typeof e.code === 'number') return [e.code, { fehler: e.message }]; throw e; }
     }
     const person = DEMO_PERSONEN.find((p) => p.id === url.searchParams.get('person')) || DEMO_PERSONEN[0];
@@ -37,8 +46,9 @@ const routen = {
   },
   // Echte Spieler aus dem Logbuch zuerst, danach die Beispielspieler
   'GET /api/profile': async (req) => {
+    if (!BEISPIELDATEN && !(await angemeldet(req))) return anmeldungNoetig;
     const { ich, profile } = await logbuch.profile(req);
-    const beispiele = alleProfile().map((p) => ({ ...p, beispiel: true }));
+    const beispiele = BEISPIELDATEN ? alleProfile().map((p) => ({ ...p, beispiel: true })) : [];
     return { ich, profile: [...profile, ...beispiele].map(({ erfolge, ...p }) => ({ ...p, erfolge: erfolge.map((e) => e.id) })) };
   },
 };
@@ -118,7 +128,7 @@ const server = http.createServer(async (req, res) => {
     // Kurz-URL für das einbettbare Abzeichen: /b/<person> oder /b/<person>.svg
     const kurz = url.pathname.match(/^\/b\/([a-z0-9-]+)(\.svg)?$/i);
     if (kurz) {
-      const profil = (await logbuch.profile(req)).profile.find((p) => p.id === kurz[1]) || alleProfile().find((p) => p.id === kurz[1]);
+      const profil = (await logbuch.profile(req)).profile.find((p) => p.id === kurz[1]) || (BEISPIELDATEN ? alleProfile().find((p) => p.id === kurz[1]) : null);
       if (!profil) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
       return res.end(abzeichenSvg(profil));

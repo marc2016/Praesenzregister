@@ -81,10 +81,11 @@ test('„Jahr abspielen“ blendet Wochen nacheinander ein', async ({ page }) =>
 
 test.describe('ohne Server-API', () => {
   test.use({ erlaubteKonsolenfehler: /status of 500/ });
-  test('greifen die Beispieldaten im Browser', async ({ page }) => {
+  test('keine Beispieldaten, nur der Hinweis auf den Server', async ({ page }) => {
   await page.route('**/api/**', (r) => r.fulfill({ status: 500, body: 'kaputt' }));
   await page.reload();
-  await expect(page.locator('.kalender .zelle')).toHaveCount(53 * 5);
-  await expect(page.getByRole('combobox', { name: 'Person' }).locator('option')).toHaveCount(3);
+  await expect(page.locator('.stempel')).toHaveText('Nur mit Server');
+  await expect(page.locator('.kalender')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toHaveCount(0);
 });
 });

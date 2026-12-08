@@ -29,6 +29,8 @@ PW_WORKERS=8 npm test             # mehr Worker
 npm test -- --project=desktop konto   # Auswahl
 ```
 
+Der Haupt-Testserver startet mit `BEISPIELDATEN=1` und hat damit drei Beispielspieler.
+Der zweite Testserver läuft ohne diese Einstellung, also wie im Docker-Image (`tests/e2e/ohne-beispiele.spec.js`).
 Passkeys werden über einen virtuellen WebAuthn-Authenticator (Chromium) getestet.
 Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-attrappe.js`).
 
@@ -39,7 +41,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 | `shared/regelwerk.js` | Spielordnung, Wertpunkte, Wertigkeitstafel, Quote (§ 11) |
 | `shared/erfolge.js` | 50 Erfolge + 12 Mini-Erfolge, je mit Icon, Animation und Prüfregel |
 | `shared/statistik.js` | Serien (§ 13a), Zählungen, automatische Erfolgsprüfung |
-| `shared/kalender.js` | Kalenderwochen, Feiertage NRW 2026, Beispieldaten |
+| `shared/kalender.js` | Kalenderwochen und Wochenwertung (Beispieldaten nur für die Tests) |
 | `server/index.js` | Node.js-Server ohne Abhängigkeiten, API + statische Auslieferung |
 | `web/src/` | React-App (`main.jsx`, `Jahresuebersicht.jsx`) und Styles |
 | `shared/icons.js` | Material Design Icons (Pictogrammers, Apache 2.0) als SVG-Pfade, erzeugt mit `npm run icons` aus `@mdi/js` |
@@ -47,13 +49,14 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 
 ## API
 
-- `GET /api/personen` – Beispielspieler
+- `GET /api/konfig` – `{ beispieldaten }`, im Betrieb immer `false`
+- `GET /api/personen` – leer (Beispielspieler gibt es nur in den Tests)
 - `GET /api/kalender?person=ich&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche; `person=selbst` liefert das eigene Jahr aus dem Logbuch (Anmeldung nötig)
 - `GET /api/logbuch` – eigener Stand: heute, Wochen im Nachtrag-Zeitraum, Statistik (ohne Anmeldung `{ angemeldet: false }`)
 - `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
 - `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
-- `GET /api/profile` – echte Spieler aus dem Logbuch und Beispielspieler mit Erfolgen, Mini-Erfolgen, Titel; `ich` = eigene Kurz-ID
+- `GET /api/profile` – echte Spieler aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
 
 ## Logbuch (§ 14)
 
@@ -73,8 +76,11 @@ Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, g
 Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
 Woche, verfällt das Siegel. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
 
-**Erfolge und Abzeichen** zeigen echte Spieler aus dem Logbuch, angemeldet das eigene Profil vorausgewählt;
-die Beispielspieler sind als „(Beispiel)“ gekennzeichnet. Den Titel Präsenzmeister trägt die beste Quote
+**Anmeldung nötig:** Ohne Anmeldung zeigt die App nur die Anmeldeseite. Es gibt keine Beispielspieler,
+alles kommt aus echten Konten und dem Logbuch.
+
+**Erfolge und Abzeichen** zeigen die echten Spieler aus dem Logbuch, das eigene Profil ist vorausgewählt.
+Die Ehrentafel zeigt den echten Präsenzmeister. Den Titel Präsenzmeister trägt die beste Quote
 unter den echten Spielern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
 (die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht.
 

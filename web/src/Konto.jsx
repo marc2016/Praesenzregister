@@ -43,7 +43,8 @@ function Stammdatenfelder({ werte, setze }) {
   );
 }
 
-export default function Konto() {
+// onKonto: meldet der App jede An- und Abmeldung (Konto oder null)
+export default function Konto({ onKonto, anmeldeseite = false }) {
   const [zustand, setZustand] = useState('laden'); // laden | ohneServer | gast | angemeldet
   const [konto, setKonto] = useState(null);
   const [modus, setModus] = useState('anmelden');
@@ -63,6 +64,11 @@ export default function Konto() {
       .catch((e) => setZustand(e.ohneServer ? 'ohneServer' : 'gast'));
     api('/api/konto/anbieter').then(setAnbieter).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (zustand === 'angemeldet') onKonto?.(konto);
+    else if (zustand === 'gast') onKonto?.(null);
+  }, [zustand, konto]);
 
   useEffect(() => {
     if (konto?.stammdatenFehlen) setStamm({ name: konto.name || '', geschlecht: konto.geschlecht || '', bundesland: konto.bundesland || '', eintritt: konto.eintritt || '' });
@@ -178,6 +184,12 @@ export default function Konto() {
 
   return (
     <section className="blatt schmal">
+      {anmeldeseite && (
+        <>
+          <h2>Willkommen im Präsenzregister</h2>
+          <p className="hinweis">Das Register führt nur angemeldete Spielerinnen und Spieler. Bitte melde dich an oder registriere dich.</p>
+        </>
+      )}
       <div className="umschalter">
         <button className={modus === 'anmelden' ? 'aktiv' : ''} onClick={() => { setModus('anmelden'); setMeldung(null); }}>Anmelden</button>
         <button className={modus === 'registrieren' ? 'aktiv' : ''} onClick={() => { setModus('registrieren'); setMeldung(null); }}>Registrieren</button>

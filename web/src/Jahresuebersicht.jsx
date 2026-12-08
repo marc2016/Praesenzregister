@@ -43,9 +43,10 @@ function Zaehler({ wert, label }) {
   return <div className="zaehler"><span>{anzeige}</span>{label}</div>;
 }
 
-export default function Jahresuebersicht() {
+// demo: Beispielspieler zeigen (statische Vorschau oder BEISPIELDATEN=1); sonst nur das eigene Jahr
+export default function Jahresuebersicht({ demo = true }) {
   const [personen, setPersonen] = useState([]);
-  const [person, setPerson] = useState('ich');
+  const [person, setPerson] = useState(demo ? 'ich' : null);
   const [daten, setDaten] = useState(null);
   const [filter, setFilter] = useState(null);
   const [auswahl, setAuswahl] = useState(null);
@@ -55,7 +56,7 @@ export default function Jahresuebersicht() {
   useEffect(() => {
     // Angemeldet mit Stammdaten: das eigene Jahr aus dem Logbuch steht vorne und ist vorausgewählt
     Promise.all([
-      holeJson('/api/personen', () => ({ personen: DEMO_PERSONEN })),
+      holeJson('/api/personen', () => ({ personen: demo ? DEMO_PERSONEN : [] })),
       holeJson('/api/konto', () => null),
     ]).then(([d, konto]) => {
       const selbst = konto && !konto.stammdatenFehlen
@@ -66,9 +67,10 @@ export default function Jahresuebersicht() {
   }, []);
   useEffect(() => {
     setDaten(null); setAuswahl(null); setKopf(null);
+    if (!person) return;
     let aktuell = true; // verspätete Antworten einer vorher gewählten Person verwerfen
-    holeJson(`/api/kalender?person=${person}&jahr=2026`, () => ({ beispieldaten: true, feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
-      if (!aktuell) return;
+    holeJson(`/api/kalender?person=${person}&jahr=2026`, () => (!demo ? null : { beispieldaten: true, feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
+      if (!aktuell || !d) return;
       setDaten({ ...d, wochen: d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus })) });
       setLauf((x) => x + 1);
     });
@@ -92,7 +94,7 @@ export default function Jahresuebersicht() {
       <div className="zeile">
         <h2>Jahresübersicht 2026</h2>
         <div className="steuerung">
-          <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Person">
+          <select value={person ?? ''} onChange={(e) => setPerson(e.target.value)} aria-label="Person">
             {personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <button className="knopf" onClick={() => { setAuswahl(null); setKopf(0); }} disabled={!daten}><Icon name="play" /> Jahr abspielen</button>
@@ -101,6 +103,7 @@ export default function Jahresuebersicht() {
       {spieler && (
         <p className="stammdaten">Stammdaten § 2a · Eintritt {spieler.eintritt.split('-').reverse().join('.')} · {GESCHLECHTER[spieler.geschlecht] ?? 'nicht angegeben'} · {BUNDESLAENDER[spieler.bundesland] ?? '–'}</p>
       )}
+      {!demo && personen.length === 0 && <p className="hinweis">Dein Jahr erscheint hier, sobald im Konto Geschlecht, Bundesland und Eintritt ergänzt sind.</p>}
       {daten?.beispieldaten && <p className="hinweis">Beispieldaten – sobald das Logbuch freigeschaltet ist, erscheinen hier die echten Einträge.</p>}
 
       <div className="zaehlerleiste">

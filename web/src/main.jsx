@@ -12,6 +12,7 @@ import './app.css';
 import './animationen.css';
 import './icons.css';
 import Icon from './Icon.jsx';
+import { api } from './api.js';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
@@ -34,21 +35,26 @@ function Kopf({ reiter, setReiter }) {
           <div className="untertitel">Amtliches Register der Perfekten Woche</div>
         </div>
       </div>
-      <nav className="reiter" aria-label="Bereiche">
+      {reiter && <nav className="reiter" aria-label="Bereiche">
         {REITER.map(([id, label]) => (
           <button key={id} className={reiter === id ? 'aktiv' : ''} onClick={() => setReiter(id)}>{label}</button>
         ))}
-      </nav>
+      </nav>}
     </header>
   );
 }
 
-function Ehrentafel() {
+// Ehrentafel: im Demo-Modus die Beispiel-Ehrentafel, sonst der echte Präsenzmeister aus den Profilen
+function Ehrentafel({ demo, profile }) {
+  const m = demo ? null : profile.find((p) => p.istMeister);
+  const kopf = demo ? titel('praesenzmeister', EHRENTAFEL.amtierenderPraesenzmeister.geschlecht) : m ? m.titel : 'Präsenzmeister:in';
+  const name = demo ? EHRENTAFEL.amtierenderPraesenzmeister.name : m ? m.name : 'Noch nicht vergeben';
+  const info = demo ? `Stand ${EHRENTAFEL.amtierenderPraesenzmeister.stand} · wandert nach Quote · § 12a` : m ? 'Beste Quote im laufenden Jahr · wandert nach Quote · § 12a' : 'Die erste Perfekte Woche entscheidet · § 12a';
   return (
     <section className="ehrentafel" aria-label="Ehrentafel">
       <div className="titel-karte">
         <div className="titel-medaille"><Icon name="star" /></div>
-        <div><div className="titel-name">{titel('praesenzmeister', EHRENTAFEL.amtierenderPraesenzmeister.geschlecht)}</div><div className="titel-traeger">{EHRENTAFEL.amtierenderPraesenzmeister.name}</div><div className="titel-info">Stand {EHRENTAFEL.amtierenderPraesenzmeister.stand} · wandert nach Quote · § 12a</div></div>
+        <div><div className="titel-name">{kopf}</div><div className="titel-traeger">{name}</div><div className="titel-info">{info}</div></div>
       </div>
     </section>
   );
@@ -195,6 +201,16 @@ function SpielerWahl({ profile, person, setPerson }) {
   );
 }
 
+function KeineProfile({ titel, zuKonto }) {
+  return (
+    <section className="blatt">
+      <h2>{titel}</h2>
+      <p className="hinweis">Noch keine Spieler im Register. Sobald deine Stammdaten vollständig sind, erscheint hier dein Profil.</p>
+      <button className="knopf" onClick={zuKonto}>Zum Konto</button>
+    </section>
+  );
+}
+
 function Erfolge({ profile, person, setPerson }) {
   const profil = profile.find((p) => p.id === person) ?? profile[0];
   const freigeschaltet = profil.erfolge.map((e) => e.id);
@@ -280,30 +296,60 @@ function App() {
   const [reiter, setReiter] = useState(() => location.hash.slice(1) || 'uebersicht');
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
   useEffect(() => { const h = () => setReiter(location.hash.slice(1) || 'uebersicht'); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
-  // Profile vom Server (echte Spieler + Beispiele); ohne Server die Beispiele aus dem Browser
-  const [profile, setProfile] = useState(() => alleProfile().map((p) => ({ ...p, beispiel: true })));
+  // Modus: 'echt' = nur echte Daten, Anmeldung nötig; 'demo' = Beispielspieler, nur für die Tests (BEISPIELDATEN=1)
+  const [modus, setModus] = useState(null);
+  const [konto, setKonto] = useState(undefined); // undefined = unbekannt, null = Gast
+  useEffect(() => {
+    fetch('/api/konfig').then((r) => (r.ok ? r.json() : Promise.reject())).then((k) => setModus(k.beispieldaten ? 'demo' : 'echt')).catch(() => setModus('echt'));
+    api('/api/konto').then(setKonto).catch(() => setKonto(null));
+  }, []);
+  const demo = modus === 'demo';
+  // Profile vom Server (echte Spieler, im Demo-Modus samt Beispielen); ohne Server die Beispiele aus dem Browser
+  const [profile, setProfile] = useState([]);
+  useEffect(() => { if (demo) setProfile((p) => (p.length ? p : alleProfile().map((x) => ({ ...x, beispiel: true })))); }, [demo]);
   const [person, setPerson] = useState('ich');
   const selbstGewaehlt = useRef(false);
   const waehle = (id) => { selbstGewaehlt.current = true; setPerson(id); };
+  const brauchtProfile = ['erfolge', 'abzeichen'].includes(reiter) || (!demo && ['uebersicht', 'spielordnung'].includes(reiter));
   useEffect(() => {
-    if (reiter !== 'erfolge' && reiter !== 'abzeichen') return;
+    if (!modus || !brauchtProfile || (modus === 'echt' && !konto)) return;
     fetch('/api/profile').then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
       setProfile(d.profile.map((p) => ({ ...p, erfolge: erfolge.filter((e) => p.erfolge.includes(e.id)) })));
       if (d.ich && !selbstGewaehlt.current) setPerson(d.ich);
+      else if (!d.profile.some((p) => p.id === person) && d.profile[0]) setPerson(d.profile[0].id);
     }).catch(() => {});
-  }, [reiter]);
+  }, [reiter, modus, konto]);
+  // Anmeldung, Abmeldung und GitHub-Rückkehr ohne Stammdaten
+  const kontoRef = useRef(konto);
+  kontoRef.current = konto;
+  const kontoGeaendert = (k) => {
+    const alt = kontoRef.current;
+    if (!alt && k?.stammdatenFehlen) setReiter('konto');
+    if (alt && !k && !demo) { setProfile([]); selbstGewaehlt.current = false; }
+    setKonto(k);
+  };
+
+  if (!modus || konto === undefined) return <><Kopf /><main><div className="laden">Register wird aufgeschlagen …</div></main></>;
+  if (modus === 'echt' && !konto) return (
+    <>
+      <Kopf />
+      <main><Konto onKonto={kontoGeaendert} anmeldeseite /></main>
+      <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
+    </>
+  );
+  const zuKonto = () => setReiter('konto');
   return (
     <>
       <Kopf reiter={reiter} setReiter={setReiter} />
       <main>
-        {(reiter === 'uebersicht' || reiter === 'spielordnung') && <Ehrentafel />}
-        {reiter === 'uebersicht' && <Jahresuebersicht />}
+        {(reiter === 'uebersicht' || reiter === 'spielordnung') && <Ehrentafel demo={demo} profile={profile} />}
+        {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
         {reiter === 'spielordnung' && <Spielordnung />}
         {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
-        {reiter === 'erfolge' && <Erfolge profile={profile} person={person} setPerson={waehle} />}
-        {reiter === 'abzeichen' && <Abzeichen profile={profile} person={person} setPerson={waehle} />}
-        {reiter === 'logbuch' && <Logbuch zuKonto={() => setReiter('konto')} />}
-        {reiter === 'konto' && <Konto />}
+        {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
+        {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}
+        {reiter === 'logbuch' && <Logbuch zuKonto={zuKonto} />}
+        {reiter === 'konto' && <Konto onKonto={kontoGeaendert} />}
       </main>
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
     </>
