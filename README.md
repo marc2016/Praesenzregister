@@ -266,3 +266,14 @@ angemeldete Mitglieder können GitHub im Konto auch selbst verknüpfen.
 
 Passkeys funktionieren nur über HTTPS (oder `localhost`). Hinter einem Reverse Proxy bitte
 `X-Forwarded-Proto` und `X-Forwarded-Host` setzen oder `RP_ID`/`ORIGIN` angeben.
+
+## Schlüsselanhänger (3D-Druck)
+
+In `3d/` liegt ein Schlüsselanhänger mit dem Logo: grüne Grundplatte (51 × 60,5 × 3,2 mm) mit Öse,
+darauf das Logo 0,8 mm erhaben in Gold.
+
+- `schluesselanhaenger.3mf` – ein Objekt mit zwei Teilen (Grundplatte, Logo) für Mehrfarbdruck (AMS, MMU)
+- `schluesselanhaenger-basis.stl` / `schluesselanhaenger-logo.stl` – die Teile einzeln
+- Ohne Mehrfarb-Einheit: beide STL zusammen als ein Objekt laden und bei **3,2 mm** einen Filamentwechsel einfügen
+
+Neu erzeugen (z. B. nach Änderungen am Maß): `python3 scripts/schluesselanhaenger.py`
