@@ -11,6 +11,7 @@ const OBERFLAECHE = [
   'chevron-left', 'chevron-right', 'key-variant', 'github', 'star-four-points', 'snowflake', 'waves', 'menu-up',
   'account', 'account-alert', 'shield-crown', 'history',
   'crown', 'account-alert-outline',
+  'menu', 'chevron-down',
 ];
 
 const kamel = (name) => `mdi${name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;

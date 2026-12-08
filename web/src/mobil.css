@@ -1,0 +1,92 @@
+/* Kleine Bildschirme: nichts scrollt seitlich – weder die Seite noch ein Element darin.
+   Wird nach app.css geladen. Grenze wie in app.css: 640 px. */
+
+/* Lange Wörter, Namen und E-Mail-Adressen umbrechen statt überlaufen */
+body { overflow-wrap: break-word; }
+select { max-width: 100%; text-overflow: ellipsis; }
+.steuerung { max-width: 100%; min-width: 0; }
+.titel-traeger, .kontokarte > div, .monats-ring-text, .zuletzt-liste li > div, .beglaubigen-liste li > div,
+.passkey-liste li > span, .akte-kopf strong, .eingecheckt > div, .urkunde h3, .urkunde p { min-width: 0; overflow-wrap: anywhere; }
+.akte-kopf { flex-wrap: wrap; }
+.akte-tag, .zaehler { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.verleihungen { overflow-x: hidden; }
+.k-monat, .k-tag, .k-tag-2, .k-kw { overflow-wrap: normal; }
+
+/* Abzeichen: Kurz-URL und Einbettcode brechen um statt seitlich zu scrollen */
+.code-zeile code { overflow-x: visible; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+
+/* Menü-Schleier gibt es nur auf dem Handy */
+.menue-schleier { display: none; }
+
+@media (max-width: 640px) {
+  /* Reiter-Menü: ein Knopf mit dem aktiven Bereich, darunter klappt die Liste aller Reiter auf
+     und überlagert die Seite. Die Reiter bleiben Buttons in <nav aria-label="Bereiche">. */
+  .reiter { position: relative; z-index: 2; padding: 2px 12px 10px; }
+  .menue-knopf { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; background: rgba(255,255,255,.07);
+    border: 1px solid rgba(243,210,122,.45); border-radius: 6px; color: #fff; font: 600 16px var(--sans); text-align: left; cursor: pointer; }
+  .menue-knopf:hover, .reiter.offen .menue-knopf { background: rgba(255,255,255,.12); }
+  .menue-icon, .menue-pfeil { font-size: 22px; color: var(--gold-hell); }
+  .menue-aktiv { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .menue-pfeil { transition: transform .2s; }
+  .reiter.offen .menue-pfeil { transform: rotate(180deg); }
+  .reiter-liste { display: none; position: absolute; left: 12px; right: 12px; top: calc(100% - 4px); flex-direction: column; flex-wrap: nowrap; gap: 2px;
+    padding: 6px; background: var(--navy); border: 1px solid var(--gold); border-radius: 8px; box-shadow: 0 14px 32px rgba(0,0,0,.45);
+    max-height: calc(100dvh - 120px); overflow: hidden auto; overscroll-behavior: contain; animation: menueAuf .18s ease-out; }
+  .reiter.offen .reiter-liste { display: flex; }
+  .reiter-liste button { text-align: left; white-space: normal; padding: 12px 14px; font-size: 16px; border-bottom: 0; border-left: 3px solid transparent; border-radius: 4px; }
+  .reiter-liste button:hover { background: rgba(255,255,255,.06); }
+  .reiter-liste button.aktiv { border-left-color: var(--gold-hell); background: rgba(243,210,122,.12); }
+  .menue-schleier { display: block; position: fixed; inset: 0; z-index: 1; background: rgba(10,16,30,.45); animation: schleierAuf .18s ease-out; }
+
+  /* Abzeichen: Kopieren-Knopf unter dem Code */
+  .code-zeile { flex-direction: column; }
+  .code-zeile .knopf { align-self: flex-start; }
+
+  /* Nachschlagewerk: Tabellen passen ohne Scrollen */
+  .tafel th, .tafel td { padding: 6px 4px; }
+  .tafel th { overflow-wrap: normal; hyphens: auto; }
+  .tafel .nowrap { white-space: normal; }
+
+  /* Erfolge: zwei Karten nebeneinander statt einer */
+  .raster, .mini-raster { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+  .urkunde { padding: 22px 18px; }
+
+  .eingecheckt { flex-wrap: wrap; }
+  .eingecheckt > div { flex: 1 1 160px; }
+}
+
+@media (max-width: 760px) {
+  /* Jahresübersicht: das Raster um 90° gedreht – Wochen als Zeilen, Mo–Fr als Spalten,
+     in zwei Halbjahresblöcken nebeneinander (Spalten je Block: Monat, Mo–Fr, KW; dazwischen ein Abstand) */
+  .kalender-huelle { overflow-x: visible; padding: 8px 0 4px; }
+  .kalender { min-width: 0; gap: 3px;
+    justify-content: center;
+    grid-template-columns: 26px repeat(5, minmax(0, 24px)) 18px 10px 26px repeat(5, minmax(0, 24px)) 18px; }
+  .k-ecke { display: none; }
+  .k-tag, .k-tag-2 { display: block; grid-row: 1; text-align: center; align-self: end; font-size: 10px; color: var(--grau); font-weight: 400; }
+  .k-tag { grid-column: calc(var(--d) + 2); }
+  .k-tag-2 { grid-column: calc(var(--d) + 10); }
+  .k-monat { grid-row: calc(var(--z) + 2); grid-column: calc(var(--h) * 8 + 1); height: auto; align-self: center; font-size: 10px; }
+  .zelle { grid-row: calc(var(--z) + 2); grid-column: calc(var(--h) * 8 + var(--d) + 2); }
+  .wochen-rahmen { grid-row: calc(var(--z) + 2); grid-column: calc(var(--h) * 8 + 2) / span 5; }
+  .k-kw { grid-row: calc(var(--z) + 2); grid-column: calc(var(--h) * 8 + 7); align-self: center; font-size: 9px; line-height: 1; }
+  .k-kw.kopf { font-size: 0; }
+  .k-kw.kopf::after { transform: rotate(-90deg); }
+  .akte-tage { gap: 4px; }
+  .akte-tag { padding: 8px 2px; font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .tafel th { font-size: 10px; letter-spacing: 0; }
+  .tafel th, .tafel td { padding: 6px 3px; }
+}
+
+/* Tablets: das waagerechte Jahresraster schrumpft mit, statt in seiner Hülle zu scrollen */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .kalender { min-width: 0; gap: 2px; grid-template-columns: 24px repeat(var(--wochen), minmax(0, 1fr)); }
+  .k-kw { font-size: 9px; }
+}
+
+@keyframes menueAuf { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes schleierAuf { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reiter-liste, .menue-schleier { animation: none !important; } }

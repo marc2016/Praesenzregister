@@ -2,7 +2,7 @@
 // Der Testserver läuft mit HEUTE=2026-12-09, NACHTRAGEN_TAGE=14 und
 // ADMIN_EMAILS='admin@beispiel.de, Chefin@Beispiel.de ,octo-admin@beispiel.de'.
 import crypto from 'node:crypto';
-import { test, expect, stammdaten, neuesKonto, oeffneReiter, KW49 } from './hilfen.js';
+import { test, expect, stammdaten, neuesKonto, oeffneReiter, reiterKnopf, KW49 } from './hilfen.js';
 
 const PASSWORT = 'admin-passwort-123';
 
@@ -216,23 +216,25 @@ test.describe('Admin-API', () => {
 test('GitHub-Anmeldung mit Admin-E-Mail ist Admin', async ({ page }) => {
   const g = await githubKonto(page, { email: 'Octo-Admin@Beispiel.de' });
   expect(g.konto).toMatchObject({ email: 'octo-admin@beispiel.de', admin: true });
-  await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Verwaltung' })).toBeVisible();
+  await expect(reiterKnopf(page, 'Verwaltung')).toHaveCount(1);
 });
 
 test.describe('Verwaltung in der Oberfläche', () => {
   test('Reiter nur für Admins sichtbar', async ({ page, browser, baseURL }) => {
     await neuesKonto(page);
     await page.goto('/#logbuch');
-    const nav = page.getByRole('navigation', { name: 'Bereiche' });
-    await expect(nav.getByRole('button', { name: 'Logbuch' })).toBeVisible();
-    await expect(nav.getByRole('button', { name: 'Verwaltung' })).toHaveCount(0);
+    await expect(reiterKnopf(page, 'Logbuch')).toHaveCount(1);
+    await expect(reiterKnopf(page, 'Verwaltung')).toHaveCount(0);
     await page.goto('/#verwaltung');
     await expect(page.getByRole('heading', { name: /^Verwaltung/ })).toHaveCount(0);
 
     const admin = await browser.newPage({ baseURL });
     await alsAdmin(admin);
     await admin.goto('/#logbuch');
-    await expect(admin.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Verwaltung' })).toBeVisible();
+    await expect(reiterKnopf(admin, 'Verwaltung')).toHaveCount(1);
+    // über das Menü (Handy) bzw. die Reiterleiste erreichbar
+    await oeffneReiter(admin, 'Verwaltung');
+    await expect(admin.getByRole('heading', { name: /^Verwaltung/ })).toBeVisible();
     await admin.close();
   });
 
