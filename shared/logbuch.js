@@ -5,7 +5,7 @@ import { wochenDesJahres, bewerteKalenderwoche } from './kalender.js';
 import { feiertage } from './feiertage.js';
 import { berechneStatistik } from './statistik.js';
 import { quote } from './regelwerk.js';
-import { zaehleMinis } from './profil.js';
+import { zaehleMinis } from './minis.js';
 
 export const ARTEN = ['buero', 'entsendung'];
 export const plusTage = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);

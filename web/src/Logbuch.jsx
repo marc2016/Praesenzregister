@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Icon from './Icon.jsx';
+import { MonatsRinge, NeuVerdient } from './Errungenschaften.jsx';
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -28,6 +29,7 @@ export default function Logbuch({ zuKonto }) {
   const [ohneServer, setOhneServer] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [index, setIndex] = useState(null); // gezeigte Woche; null = aktuelle
+  const [neu, setNeu] = useState([]); // gerade verdiente Erfolge und Errungenschaften
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
@@ -35,7 +37,7 @@ export default function Logbuch({ zuKonto }) {
 
   const sende = async (pfad, daten) => {
     setBeschaeftigt(true); setFehler(null);
-    try { setZ(await api(pfad, daten)); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
+    try { const d = await api(pfad, daten); setZ(d); if (d.neu?.length) setNeu(d.neu); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
   };
   const trageEin = (datum, art) => sende('/api/logbuch', { datum, art });
   const kuendigeAn = (an) => sende('/api/logbuch/ankuendigen', { an });
@@ -118,6 +120,8 @@ export default function Logbuch({ zuKonto }) {
         <div><span>{s.wpGesamt}</span>Wertpunkte</div>
       </div>
 
+      <MonatsRinge ergebnis={z.errungenschaften} />
+
       <div className="wochen-kopf">
         <button className="knopf zweit" aria-label="Vorige Woche" onClick={() => setIndex(wIndex - 1)} disabled={wIndex === 0}><Icon name="chevron-left" /></button>
         <h3>KW {w.kw} · {dm(w.tage[0].datum)} – {dm(w.tage[4].datum)}</h3>
@@ -162,6 +166,7 @@ export default function Logbuch({ zuKonto }) {
             ))}
           </ul>
         )}
+      {neu.length > 0 && <NeuVerdient liste={neu} onDone={() => setNeu([])} />}
     </section>
   );
 }

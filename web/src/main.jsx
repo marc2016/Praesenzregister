@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { regelwerk, wertigkeitstafel, bewerteWoche, quote, EHRENTAFEL, titel } from '../../shared/regelwerk.js';
-import { erfolge, miniErfolge, KATEGORIEN } from '../../shared/erfolge.js';
+import { erfolge, miniErfolge, KATEGORIEN, erfolgFortschritt } from '../../shared/erfolge.js';
+import { Errungenschaften } from './Errungenschaften.jsx';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
 import Konto from './Konto.jsx';
 import Logbuch from './Logbuch.jsx';
@@ -163,7 +164,7 @@ function Medaille({ e, gross, spielt }) {
   );
 }
 
-function ErfolgKarte({ e, frei, alleSpielen, onOpen, mini, anzahl = 0 }) {
+function ErfolgKarte({ e, frei, alleSpielen, onOpen, mini, anzahl = 0, fortschritt }) {
   const [hover, setHover] = useState(false);
   return (
     <button
@@ -176,6 +177,12 @@ function ErfolgKarte({ e, frei, alleSpielen, onOpen, mini, anzahl = 0 }) {
       <div className="erfolg-name">{e.name}</div>
       {mini && <div className={`zaehlmarke ${anzahl ? 'an' : ''}`}>×{anzahl}</div>}
       {!mini && <div className="erfolg-bed">{e.bedingung}</div>}
+      {!frei && fortschritt && fortschritt[0] > 0 && (
+        <div className="fortschritt" role="progressbar" aria-label={`Fortschritt ${e.name}`} aria-valuemin={0} aria-valuemax={fortschritt[1]} aria-valuenow={fortschritt[0]}>
+          <div className="fortschritt-balken"><span style={{ width: `${(100 * fortschritt[0]) / fortschritt[1]}%` }} /></div>
+          <span className="fortschritt-text">{fortschritt[0]} / {fortschritt[1]}</span>
+        </div>
+      )}
     </button>
   );
 }
@@ -205,6 +212,8 @@ function Erfolge({ profile, person, setPerson }) {
       </div>
       <p className="hinweis">{profil.name}: {freigeschaltet.length} von {erfolge.length} Erfolgen verliehen{profil.beispiel ? ' (Beispieldaten)' : ' (aus dem Logbuch)'}. Jeder Erfolg wird nur einmal verliehen, Mini-Erfolge mehrfach mit Zähler (§ 13c). Über einen Erfolg fahren, um seine Animation zu sehen.</p>
 
+      <Errungenschaften ergebnis={profil.errungenschaften} key={profil.id} />
+
       <h3>Mini-Erfolge <span className="ref">außer Konkurrenz</span></h3>
       <p className="hinweis">Kleine Etappen innerhalb der Woche, um die Crew bei Laune zu halten. Sie zählen nicht zu den 50 großen Erfolgen und können beliebig oft errungen werden.</p>
       <div className="raster mini-raster">
@@ -215,7 +224,7 @@ function Erfolge({ profile, person, setPerson }) {
         <div key={label}>
           <h3>{label} <span className="ref">{liste.length}</span></h3>
           <div className="raster">
-            {liste.map((e) => <ErfolgKarte key={e.id} e={e} frei={freigeschaltet.includes(e.id)} alleSpielen={alleSpielen} onOpen={setOffen} />)}
+            {liste.map((e) => <ErfolgKarte key={e.id} e={e} frei={freigeschaltet.includes(e.id)} fortschritt={erfolgFortschritt(e, profil.statistik)} alleSpielen={alleSpielen} onOpen={setOffen} />)}
           </div>
         </div>
       ))}
@@ -227,6 +236,7 @@ function Erfolge({ profile, person, setPerson }) {
             <Medaille e={offen} gross spielt />
             <h3>{offen.name}</h3>
             <p>{offen.bedingung}</p>
+            {!freigeschaltet.includes(offen.id) && erfolgFortschritt(offen, profil.statistik) && <p className="klein">Fortschritt: {erfolgFortschritt(offen, profil.statistik).join(' von ')}</p>}
             <p className="klein">{offen.pruefe ? 'Wird automatisch aus dem Logbuch verliehen.' : 'Wird auf Antrag durch den Ältestenrat verliehen.'}</p>
             <button className="knopf" onClick={() => setOffen(null)}>Schließen</button>
           </div>

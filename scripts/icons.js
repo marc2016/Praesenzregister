@@ -3,6 +3,7 @@
 import * as mdi from '@mdi/js';
 import { writeFileSync } from 'node:fs';
 import { erfolge, miniErfolge } from '../shared/erfolge.js';
+import { KATALOG } from '../shared/errungenschaften.js';
 
 // Icons der Oberfläche zusätzlich zu den Erfolgen
 const OBERFLAECHE = [
@@ -11,7 +12,7 @@ const OBERFLAECHE = [
 ];
 
 const kamel = (name) => `mdi${name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;
-const namen = [...new Set([...erfolge, ...miniErfolge].map((e) => e.icon).concat(OBERFLAECHE))].sort();
+const namen = [...new Set([...erfolge, ...miniErfolge, ...KATALOG].map((e) => e.icon).concat(OBERFLAECHE))].sort();
 const fehlt = namen.filter((n) => !mdi[kamel(n)]);
 if (fehlt.length) throw new Error(`Unbekannte Icons: ${fehlt.join(', ')}`);
 

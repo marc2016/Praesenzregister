@@ -14,38 +14,46 @@ export const KATEGORIEN = {
 };
 
 const E = (id, name, kategorie, icon, anim, bedingung, pruefe) => ({ id, name, kategorie, icon, anim, bedingung, pruefe });
+// Schwellenwert-Prüfung, die zugleich ihren Fortschritt kennt (z. B. „7 von 10“)
+const ab = (feld, ziel) => Object.assign((s) => (s[feld] ?? 0) >= ziel, { feld, ziel });
+
+// Fortschritt eines noch gesperrten Erfolgs als [wert, ziel], sonst null
+export function erfolgFortschritt(e, s) {
+  if (!e.pruefe?.ziel) return null;
+  return [Math.min(s[e.pruefe.feld] ?? 0, e.pruefe.ziel), e.pruefe.ziel];
+}
 
 export const erfolge = [
   // Meilensteine
-  E('grundstein', 'Grundsteinlegung', 'meilenstein', 'crane', 'bauen', 'Erste Perfekte Woche', (s) => s.gesamt >= 1),
-  E('fuenfkampf', 'Fünfkampf', 'meilenstein', 'medal', 'glanz', '5 Perfekte Wochen in einem Kalenderjahr', (s) => s.maxImJahr >= 5),
-  E('zehnkampf', 'Zehnkampf', 'meilenstein', 'trophy', 'glanz', '10 Perfekte Wochen in einem Kalenderjahr', (s) => s.maxImJahr >= 10),
-  E('zwanzigender', 'Zwanzigender', 'meilenstein', 'trophy-award', 'wackeln', '20 Perfekte Wochen in einem Kalenderjahr', (s) => s.maxImJahr >= 20),
-  E('halbjahr', 'Halbes Jahr Präsenz', 'meilenstein', 'calendar-month', 'blaettern', '26 Perfekte Wochen in einem Kalenderjahr', (s) => s.maxImJahr >= 26),
-  E('silber', 'Silberjubiläum', 'meilenstein', 'podium-silver', 'glanz', '25 Perfekte Wochen insgesamt', (s) => s.gesamt >= 25),
-  E('gold', 'Goldjubiläum', 'meilenstein', 'podium-gold', 'glanz', '50 Perfekte Wochen insgesamt', (s) => s.gesamt >= 50),
-  E('jahrhundert', 'Jahrhundertleistung', 'meilenstein', 'crown', 'puls', '100 Perfekte Wochen insgesamt', (s) => s.gesamt >= 100),
+  E('grundstein', 'Grundsteinlegung', 'meilenstein', 'crane', 'bauen', 'Erste Perfekte Woche', ab('gesamt', 1)),
+  E('fuenfkampf', 'Fünfkampf', 'meilenstein', 'medal', 'glanz', '5 Perfekte Wochen in einem Kalenderjahr', ab('maxImJahr', 5)),
+  E('zehnkampf', 'Zehnkampf', 'meilenstein', 'trophy', 'glanz', '10 Perfekte Wochen in einem Kalenderjahr', ab('maxImJahr', 10)),
+  E('zwanzigender', 'Zwanzigender', 'meilenstein', 'trophy-award', 'wackeln', '20 Perfekte Wochen in einem Kalenderjahr', ab('maxImJahr', 20)),
+  E('halbjahr', 'Halbes Jahr Präsenz', 'meilenstein', 'calendar-month', 'blaettern', '26 Perfekte Wochen in einem Kalenderjahr', ab('maxImJahr', 26)),
+  E('silber', 'Silberjubiläum', 'meilenstein', 'podium-silver', 'glanz', '25 Perfekte Wochen insgesamt', ab('gesamt', 25)),
+  E('gold', 'Goldjubiläum', 'meilenstein', 'podium-gold', 'glanz', '50 Perfekte Wochen insgesamt', ab('gesamt', 50)),
+  E('jahrhundert', 'Jahrhundertleistung', 'meilenstein', 'crown', 'puls', '100 Perfekte Wochen insgesamt', ab('gesamt', 100)),
 
   // Serien
-  E('zweiklang', 'Zweiklang', 'serie', 'music-note', 'schweben', 'Serie von 2 Perfekten Wochen', (s) => s.besteSerie >= 2),
-  E('dreiklang', 'Dreiklang', 'serie', 'music', 'schweben', 'Serie von 3 Perfekten Wochen', (s) => s.besteSerie >= 3),
-  E('monatsweihe', 'Monatsweihe', 'serie', 'calendar-check', 'blaettern', 'Serie von 4 Perfekten Wochen', (s) => s.besteSerie >= 4),
-  E('achterbahn', 'Achterbahn', 'serie', 'sine-wave', 'achterbahn', 'Serie von 8 Perfekten Wochen', (s) => s.besteSerie >= 8),
-  E('quartalsfestung', 'Quartalsfestung', 'serie', 'castle', 'aufsteigen', 'Serie von 13 Perfekten Wochen', (s) => s.besteSerie >= 13),
-  E('mauer', 'Halbjahresmauer', 'serie', 'wall', 'stapeln', 'Serie von 26 Perfekten Wochen', (s) => s.besteSerie >= 26),
-  E('flamme', 'Ewige Flamme', 'serie', 'fire', 'flackern', 'Serie von 52 Perfekten Wochen', (s) => s.besteSerie >= 52),
-  E('unbeugsam', 'Unbeugsam', 'serie', 'arm-flex', 'stampfen', '3 Reine Perfekte Wochen in Serie', (s) => s.besteSerieA >= 3),
+  E('zweiklang', 'Zweiklang', 'serie', 'music-note', 'schweben', 'Serie von 2 Perfekten Wochen', ab('besteSerie', 2)),
+  E('dreiklang', 'Dreiklang', 'serie', 'music', 'schweben', 'Serie von 3 Perfekten Wochen', ab('besteSerie', 3)),
+  E('monatsweihe', 'Monatsweihe', 'serie', 'calendar-check', 'blaettern', 'Serie von 4 Perfekten Wochen', ab('besteSerie', 4)),
+  E('achterbahn', 'Achterbahn', 'serie', 'sine-wave', 'achterbahn', 'Serie von 8 Perfekten Wochen', ab('besteSerie', 8)),
+  E('quartalsfestung', 'Quartalsfestung', 'serie', 'castle', 'aufsteigen', 'Serie von 13 Perfekten Wochen', ab('besteSerie', 13)),
+  E('mauer', 'Halbjahresmauer', 'serie', 'wall', 'stapeln', 'Serie von 26 Perfekten Wochen', ab('besteSerie', 26)),
+  E('flamme', 'Ewige Flamme', 'serie', 'fire', 'flackern', 'Serie von 52 Perfekten Wochen', ab('besteSerie', 52)),
+  E('unbeugsam', 'Unbeugsam', 'serie', 'arm-flex', 'stampfen', '3 Reine Perfekte Wochen in Serie', ab('besteSerieA', 3)),
   E('comeback', 'Comeback', 'serie', 'autorenew', 'drehen', 'Neue Serie von 3 nach einer beendeten Serie', (s) => s.serienAb3 >= 2),
   E('adler', 'Bestmarkenjäger', 'serie', 'bird', 'fliegen', 'Eigene Bestmarke bei Serien übertroffen', (s) => s.bestmarkeGebrochen),
 
   // Wertigkeit & Entsendung
-  E('reinheitsgebot', 'Reinheitsgebot', 'klasse', 'diamond-stone', 'glanz', 'Erste Reine Perfekte Woche (Klasse A)', (s) => s.klasseA >= 1),
-  E('hundertpunkter', 'Volltreffer', 'klasse', 'bullseye-arrow', 'treffer', '10 Wochen mit vollen 100 WP', (s) => s.klasseA >= 10),
-  E('tausender', 'Tausendpunkter', 'klasse', 'abacus', 'puls', '1.000 WP in einem Kalenderjahr', (s) => s.maxWpImJahr >= 1000),
-  E('gipfel', 'Fünftausender', 'klasse', 'terrain', 'aufsteigen', '5.000 WP insgesamt', (s) => s.wpGesamt >= 5000),
-  E('diplomat', 'Diplomatischer Dienst', 'klasse', 'bag-suitcase', 'rollen', 'Erste Perfekte Woche unter Entsendung', (s) => s.klasseB >= 1),
-  E('weltenbummler', 'Weltenbummler', 'klasse', 'earth', 'drehen', '5 Perfekte Wochen unter Entsendung', (s) => s.klasseB >= 5),
-  E('vielflieger', 'Vielflieger', 'klasse', 'airplane', 'fliegen', 'Perfekte Woche mit 5 Entsendungstagen', (s) => s.maxEntsendung >= 5),
+  E('reinheitsgebot', 'Reinheitsgebot', 'klasse', 'diamond-stone', 'glanz', 'Erste Reine Perfekte Woche (Klasse A)', ab('klasseA', 1)),
+  E('hundertpunkter', 'Volltreffer', 'klasse', 'bullseye-arrow', 'treffer', '10 Wochen mit vollen 100 WP', ab('klasseA', 10)),
+  E('tausender', 'Tausendpunkter', 'klasse', 'abacus', 'puls', '1.000 WP in einem Kalenderjahr', ab('maxWpImJahr', 1000)),
+  E('gipfel', 'Fünftausender', 'klasse', 'terrain', 'aufsteigen', '5.000 WP insgesamt', ab('wpGesamt', 5000)),
+  E('diplomat', 'Diplomatischer Dienst', 'klasse', 'bag-suitcase', 'rollen', 'Erste Perfekte Woche unter Entsendung', ab('klasseB', 1)),
+  E('weltenbummler', 'Weltenbummler', 'klasse', 'earth', 'drehen', '5 Perfekte Wochen unter Entsendung', ab('klasseB', 5)),
+  E('vielflieger', 'Vielflieger', 'klasse', 'airplane', 'fliegen', 'Perfekte Woche mit 5 Entsendungstagen', ab('maxEntsendung', 5)),
   E('kurzbesuch', 'Kurzbesuch', 'klasse', 'train', 'fahren', 'Perfekte Woche mit genau 1 Entsendungstag', (s) => s.genauEinEntsendungstag),
   E('hauptstadt', 'Hauptstadtmission', 'klasse', 'teddy-bear', 'wackeln', 'Entsendung nach Berlin', (s) => s.ziele.includes('berlin')),
 
@@ -62,20 +70,20 @@ export const erfolge = [
   E('ferien', 'Ferienheld', 'kalender', 'beach', 'schweben', 'Perfekte Woche in den Sommerferien, wenn das Büro leer ist', null),
 
   // Wochentage
-  E('montag', 'Montagsbezwinger', 'wochentag', 'coffee', 'dampfen', '10 Perfekte Wochen – jeder Montag zählt doppelt im Herzen', (s) => s.gesamt >= 10),
+  E('montag', 'Montagsbezwinger', 'wochentag', 'coffee', 'dampfen', '10 Perfekte Wochen – jeder Montag zählt doppelt im Herzen', ab('gesamt', 10)),
   E('dienstag', 'Dienstagsroutinier', 'wochentag', 'sunglasses', 'schweben', 'Der Easy-Tag: 25 Dienstage im Büro', null),
   E('waffel', 'Waffelweihe', 'wochentag', 'grid-large', 'dampfen', 'Waffelmittwoch: 10 Mittwoche im Büro mit Waffel', null),
-  E('donnerstag', 'Donnerwetter', 'wochentag', 'lightning-bolt', 'blitz', '20 Perfekte Wochen – der Donnerstag hat nie gesiegt', (s) => s.gesamt >= 20),
-  E('freitag', 'Freitagsbezwinger', 'wochentag', 'sword-cross', 'stampfen', 'Der Endgegner: 15 Freitage in Perfekten Wochen besiegt', (s) => s.gesamt >= 15),
+  E('donnerstag', 'Donnerwetter', 'wochentag', 'lightning-bolt', 'blitz', '20 Perfekte Wochen – der Donnerstag hat nie gesiegt', ab('gesamt', 20)),
+  E('freitag', 'Freitagsbezwinger', 'wochentag', 'sword-cross', 'stampfen', 'Der Endgegner: 15 Freitage in Perfekten Wochen besiegt', ab('gesamt', 15)),
 
   // Ehre & Logbuch
-  E('wortgehalten', 'Wort gehalten', 'ehre', 'handshake', 'wackeln', 'Angekündigte Perfekte Woche erfolgreich absolviert (§ 15)', (s) => s.angekuendigtGeschafft >= 1),
-  E('ankuendiger', 'Seriöser Ankündiger', 'ehre', 'script-text', 'entrollen', '5 angekündigte Perfekte Wochen geschafft', (s) => s.angekuendigtGeschafft >= 5),
-  E('grossmaul', 'Spott mit Würde', 'ehre', 'bullhorn', 'wackeln', 'Angekündigt und gescheitert – mit Haltung getragen', (s) => s.angekuendigtGescheitert >= 1),
+  E('wortgehalten', 'Wort gehalten', 'ehre', 'handshake', 'wackeln', 'Angekündigte Perfekte Woche erfolgreich absolviert (§ 15)', ab('angekuendigtGeschafft', 1)),
+  E('ankuendiger', 'Seriöser Ankündiger', 'ehre', 'script-text', 'entrollen', '5 angekündigte Perfekte Wochen geschafft', ab('angekuendigtGeschafft', 5)),
+  E('grossmaul', 'Spott mit Würde', 'ehre', 'bullhorn', 'wackeln', 'Angekündigt und gescheitert – mit Haltung getragen', ab('angekuendigtGescheitert', 1)),
   E('gleichzieher', 'Gleichzieher', 'ehre', 'scale-balance', 'wippen', 'Quote eines Kollegen anteilig eingeholt (§ 11)', null),
   E('teamgeist', 'Teamgeist', 'ehre', 'account-group', 'puls', 'Perfekte Woche in derselben Kalenderwoche wie ein Kollege', null),
   E('aeltestenrat', 'Ältestenrat', 'ehre', 'bank', 'aufsteigen', 'Unter den zwei Besten des Vorjahres (§ 16)', null),
-  E('logbuch', 'Logbuchführer', 'ehre', 'book-open-variant', 'blaettern', '10 Wochen im Logbuch eingetragen', (s) => s.eintraege >= 10),
+  E('logbuch', 'Logbuchführer', 'ehre', 'book-open-variant', 'blaettern', '10 Wochen im Logbuch eingetragen', ab('eintraege', 10)),
   E('sofa', 'Sofaflüchtling', 'ehre', 'sofa', 'wegrutschen', '3 Monate ohne einen einzigen Homeoffice-Tag', null),
 ];
 

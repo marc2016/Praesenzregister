@@ -78,6 +78,48 @@ die Beispielspieler sind als „(Beispiel)“ gekennzeichnet. Den Titel Präsenz
 unter den echten Spielern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
 (die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht.
 
+## Errungenschaften
+
+Neben den 50 Erfolgen (§ 13) und den Mini-Erfolgen gibt es Errungenschaften nach dem Vorbild von Apple Fitness:
+
+- **Monats-Challenges**: jeden Kalendermonat neu, z. B. das *Monatsziel*. Es wächst mit:
+  zwei Präsenztage mehr als im Vormonat, mindestens 8, höchstens 18.
+- **Limitierte Auszeichnungen**: nur in ihrem Zeitraum zu verdienen (z. B. *Adventsendspurt 2026*).
+  Sie werden vorher mit „ab …“ angekündigt. Wer sie verpasst hat, sieht sie danach nicht mehr.
+- **Auszeichnungen mit Stufen**: z. B. *Büroveteran* mit 25, 50, 100 … Bürotagen.
+
+Jede Errungenschaft zeigt einen Fortschrittsring und kann mehrfach verdient werden, mit Zähler und
+Datum jeder Verleihung. Gesperrte Erfolge zeigen ihren Fortschritt („1 / 2“). Wer im Logbuch etwas Neues
+verdient, bekommt sofort eine Urkunde („Neu verdient“). Die laufenden Monats-Challenges stehen im Logbuch.
+
+### Eigene Errungenschaft hinzufügen
+
+Alles steht in `shared/errungenschaften.js`. Dort in `KATALOG` einen Eintrag ergänzen:
+
+```js
+monatsChallenge({
+  id: 'mittwochs-waffeln', name: 'Waffelabo', icon: 'cupcake', farbe: '#c9962e',
+  zaehlt: ZAEHLT.bueroAm(3), ziel: 3,               // 3 Mittwoche im Büro
+  text: (ziel, z) => `${ziel} Mittwoche im Büro im ${z.label}`,
+}),
+limitiert({
+  id: 'sommerfest-2027', name: 'Sommerfest', icon: 'party-popper', farbe: '#f08c2e',
+  zaehlt: 'bueroTage', von: '2027-07-02', bis: '2027-07-02', text: () => 'Am Sommerfest im Büro',
+}),
+dauerhaft({
+  id: 'serientaeter', name: 'Serientäter', icon: 'star', farbe: '#1f6f5c',
+  zaehlt: 'perfekteWochen', stufen: [5, 10, 20], text: (ziel) => `${ziel} Perfekte Wochen`,
+}),
+```
+
+- **zaehlt**: Was gezählt wird. Möglich sind `bueroTage`, `entsendungsTage`, `praesenzTage`, `perfekteWochen`,
+  `reineWochen`, `beglaubigteWochen`, `angekuendigtGeschafft`, `gegebeneBestaetigungen` und `ZAEHLT.bueroAm(1–5)`.
+  Alternativ eine eigene Funktion `(basis) => [Datum, …]`.
+- **ziel**: Bei Monats-Challenges geht auch eine Funktion `({ vorher }) => Zahl`. `vorher` ist der Wert des Vormonats.
+- **icon**: Name aus der [MDI-Bibliothek](https://pictogrammers.com/library/mdi/). Danach `npm run icons` und `npm run build`.
+
+Vergeben wird automatisch aus dem Logbuch, auch rückwirkend für alle bisherigen Einträge.
+
 ## Neu
 
 - `GET /b/<person>` bzw. `/b/<person>.svg` – einbettbares Abzeichen (Kurz-URL), z. B. `<img src="https://euer-server/b/ich.svg">`

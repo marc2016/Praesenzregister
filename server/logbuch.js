@@ -11,6 +11,7 @@ import { ARTEN, plusTage, wochentag, montagVon, gueltigesDatum, tagesstatus, woc
 import { feiertage } from '../shared/feiertage.js';
 import { erfolge } from '../shared/erfolge.js';
 import { vergebeTitel } from '../shared/profil.js';
+import { KATALOG, bewerteErrungenschaften, verdienteSchluessel } from '../shared/errungenschaften.js';
 
 // Kurz-ID für Abzeichen-URLs und Beglaubigungen: ersten 8 Zeichen der Konto-ID
 export const kurzId = (id) => id.slice(0, 8);
@@ -52,7 +53,26 @@ export function erstelleLogbuch(datenOrdner, konten) {
     const tage = Object.fromEntries(daten.tage.filter((t) => t.benutzerId === b.id).map((t) => [t.datum, t.art]));
     const angekuendigt = new Set(daten.ankuendigungen.filter((a) => a.benutzerId === b.id).map((a) => a.montag));
     const beglaubigt = Object.fromEntries(daten.beglaubigungen.filter((x) => x.benutzerId === b.id).map((x) => [x.montag, namen[x.von] ?? 'Kollege']));
-    return { tage, angekuendigt, beglaubigt, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+    const gegeben = daten.beglaubigungen.filter((x) => x.von === b.id).map((x) => x.montag);
+    return { tage, angekuendigt, beglaubigt, gegeben, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+  }
+
+  // Alles Verdiente (Erfolge und Errungenschaften) – vorher/nachher verglichen ergibt den „Neu verdient“-Moment
+  function auszeichnungen(ctx) {
+    return { freigeschaltet: statistikAus(ctx).freigeschaltet, errungenschaften: bewerteErrungenschaften(ctx) };
+  }
+  function neuVerdient(vorher, nachher) {
+    const alt = verdienteSchluessel(vorher);
+    const neu = [];
+    for (const e of erfolge) {
+      if (nachher.freigeschaltet.includes(e.id) && !alt.has(`erfolg:${e.id}`)) neu.push({ art: 'erfolg', id: e.id, name: e.name, icon: e.icon, text: e.bedingung });
+    }
+    for (const e of KATALOG) {
+      for (const v of nachher.errungenschaften[e.id].verliehen) {
+        if (!alt.has(`errungenschaft:${e.id}:${v.schluessel}`)) neu.push({ art: 'errungenschaft', id: e.id, name: e.name, icon: e.icon, farbe: e.farbe, text: v.label, anzahl: nachher.errungenschaften[e.id].anzahl });
+      }
+    }
+    return neu;
   }
   const nachtragenAb = (ctx) => [ctx.eintritt, plusTage(ctx.heute, -NACHTRAGEN_TAGE)].sort().at(-1);
   const aenderbar = (ctx) => (datum) => datum >= nachtragenAb(ctx) && datum <= ctx.heute && wochentag(datum) < 5 && tagesstatus(ctx, datum) !== 'feiertag';
@@ -100,6 +120,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       ankuendigungenDieseWoche: daten.ankuendigungen.filter((a) => a.montag === diesenMontag && namen[a.benutzerId]).map((a) => ({ name: namen[a.benutzerId], ich: a.benutzerId === b.id })),
       zuBeglaubigen,
       wochen, statistik: statistikAus(ctx),
+      errungenschaften: bewerteErrungenschaften(ctx),
     };
   }
 
@@ -139,8 +160,9 @@ export function erstelleLogbuch(datenOrdner, konten) {
       if (tagesstatus(ctx, datum) === 'feiertag') throw fehler(400, 'An Feiertagen wird nicht eingecheckt (§ 6).');
       if (datum < b.eintritt) throw fehler(400, 'Vor dem Eintritt ins Unternehmen wird nicht gewertet.');
       if (datum < nachtragenAb(ctx)) throw fehler(400, `Nachtragen geht nur ${NACHTRAGEN_TAGE} Tage rückwirkend.`);
-      const daten = await aendere((daten) => { setzeTag(daten, b, datum, art); return daten; });
-      return { daten: await zustand(b, daten) };
+      let vorher;
+      const daten = await aendere((daten) => { vorher = auszeichnungen(kontext(b, daten)); setzeTag(daten, b, datum, art); return daten; });
+      return { daten: { ...await zustand(b, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(b, daten))) } };
     },
 
     // § 15: { an: true | false } – am Montag ankündigen oder am selben Tag zurückziehen
@@ -169,13 +191,16 @@ export function erstelleLogbuch(datenOrdner, konten) {
       const ziel = alle.find((x) => kurzId(x.id) === d.benutzer);
       if (!ziel) throw fehler(404, 'Spieler nicht gefunden.');
       if (ziel.id === ich.id) throw fehler(400, 'Selbstbestätigung ist ausgeschlossen (§ 14a).');
+      let vorher;
       const daten = await aendere((daten) => {
+        if (!fehlenStammdaten(ich)) vorher = auszeichnungen(kontext(ich, daten));
         if (wocheAb(kontext(ziel, daten), montag).status !== 'perfekt') throw fehler(400, 'Nur Perfekte Wochen können beglaubigt werden.');
         if (daten.beglaubigungen.some((x) => x.benutzerId === ziel.id && x.montag === montag)) throw fehler(409, 'Diese Woche ist bereits beglaubigt – eine Bestätigung genügt (§ 14a).');
         daten.beglaubigungen.push({ benutzerId: ziel.id, montag, von: ich.id, erstellt: new Date().toISOString() });
         return daten;
       });
-      return { daten: await zustand(ich, daten) };
+      if (fehlenStammdaten(ich)) return { daten: await zustand(ich, daten) };
+      return { daten: { ...await zustand(ich, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(ich, daten))) } };
     },
 
     // Jahresübersicht des angemeldeten Spielers
@@ -192,9 +217,10 @@ export function erstelleLogbuch(datenOrdner, konten) {
       const alle = await spieler();
       const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
       const profile = alle.map((b) => {
-        const p = profilAus(kontext(b, daten, namen), { bestaetigungenGegeben: daten.beglaubigungen.filter((x) => x.von === b.id && namen[x.benutzerId]).length });
+        const ctx = kontext(b, daten, namen);
+        const p = profilAus(ctx, { bestaetigungenGegeben: daten.beglaubigungen.filter((x) => x.von === b.id && namen[x.benutzerId]).length });
         return {
-          id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, eintritt: b.eintritt, ...p,
+          id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, eintritt: b.eintritt, ...p, errungenschaften: bewerteErrungenschaften(ctx),
           erfolge: erfolge.filter((e) => p.statistik.freigeschaltet.includes(e.id)), beispiel: false,
         };
       });
