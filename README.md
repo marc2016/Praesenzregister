@@ -57,6 +57,8 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
 - `GET /api/profile` – echte Spieler aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
+- `GET /api/konto` – eigenes Konto, mit `admin: true | false` (siehe *Verwaltung (Admin)*)
+- `/api/admin/…` – Verwaltung, nur für Admins (siehe unten)
 
 ## Logbuch (§ 14)
 
@@ -132,6 +134,34 @@ dauerhaft({
 
 Vergeben wird automatisch aus dem Logbuch, auch rückwirkend für alle bisherigen Einträge.
 
+## Verwaltung (Admin)
+
+Admins sind die Konten, deren E-Mail in `ADMIN_EMAILS` steht – eine oder mehrere Adressen, durch Komma getrennt,
+Groß- und Kleinschreibung egal. Das gilt unabhängig von der Anmeldung (Passwort, Passkey oder GitHub; bei GitHub
+zählt die bestätigte primäre E-Mail, mit der das Konto angelegt oder verknüpft wurde). Gespeichert wird der
+Admin-Status nicht, er folgt bei jeder Anfrage aus der Variable.
+
+| Variable | Zweck |
+| --- | --- |
+| `ADMIN_EMAILS` | z. B. `chefin@firma.de, it@firma.de` – diese Konten sehen den Reiter *Verwaltung* |
+
+Im Reiter *Verwaltung* wählen Admins einen Benutzer, blättern beliebig weit zurück (bis zum Eintritt) und tragen
+je Tag Büro, Entsendung oder Homeoffice ein – ohne die Frist von `NACHTRAGEN_TAGE`. Weiterhin gesperrt sind
+Zukunft, Wochenenden, Feiertage und Tage vor dem Eintritt. Ändert sich eine beglaubigte Woche, verfällt das Siegel.
+Konten ohne Stammdaten (z. B. nach der GitHub-Anmeldung) sind markiert; ihre Stammdaten lassen sich dort ergänzen,
+danach erscheinen sie im Register.
+
+Nachvollziehbar: Jeder von der Verwaltung gesetzte Tag trägt in `data/logbuch.json` die Konto-ID des Admins
+(`eingetragenVon`), dazu kommt ein Eintrag in `adminProtokoll` (`admin`, `benutzerId`, `datum`, `art`, `vorher`, `zeit`).
+
+API (ohne Anmeldung 401, ohne Admin-Recht 403; schreibende Aufrufe nur vom eigenen Ursprung):
+
+- `GET /api/admin/konten` – alle Konten: `id`, `kurzId`, Name, E-Mail, `stammdatenVollstaendig`, Eintritt, Bundesland, GitHub-Login, `admin`
+- `GET /api/admin/wochen?benutzer=<Konto-ID>&montag=2026-03-09&wochen=1` – Wochen ab Montag wie im Logbuch, dazu `vorige`/`naechste`, Statistik und Protokoll des Benutzers
+- `POST /api/admin/tag` – `{ benutzer, datum, art: "buero" | "entsendung" | null }`
+- `PUT /api/admin/stammdaten` – `{ benutzer, name, geschlecht, bundesland, eintritt }` (die E-Mail bleibt)
+- `GET /api/admin/protokoll?benutzer=<Konto-ID>` – letzte 50 Einträge, neueste zuerst, mit Namen (`benutzer` optional)
+
 ## Neu
 
 - `GET /b/<person>` bzw. `/b/<person>.svg` – einbettbares Abzeichen (Kurz-URL), z. B. `<img src="https://euer-server/b/ich.svg">`
@@ -181,6 +211,7 @@ Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 | `ORIGIN` | Vollständiger Ursprung, z. B. `https://praesenzregister.example.de` |
 | `COOKIE_SECURE=1` | Cookie nur über HTTPS senden |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Anmeldung mit GitHub (siehe unten); ohne diese Werte erscheint kein GitHub-Knopf |
+| `ADMIN_EMAILS` | E-Mail-Adressen der Admins, durch Komma getrennt (siehe *Verwaltung (Admin)*) |
 | `DATA_DIR` | Datenordner (Standard `data/`) |
 
 ### Anmeldung mit GitHub

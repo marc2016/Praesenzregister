@@ -70,6 +70,12 @@ const kontoRouten = {
   'POST /api/logbuch': (req, d) => logbuch.eintragen(req, d),
   'POST /api/logbuch/ankuendigen': (req, d) => logbuch.ankuendigen(req, d),
   'POST /api/logbuch/bestaetigen': (req, d) => logbuch.bestaetigen(req, d),
+  // Verwaltung (nur Admins aus ADMIN_EMAILS): 401 ohne Anmeldung, 403 ohne Admin-Recht
+  'GET /api/admin/konten': (req) => konten.adminKonten(req),
+  'PUT /api/admin/stammdaten': (req, d) => konten.adminStammdaten(req, d),
+  'GET /api/admin/wochen': (req, d, url) => logbuch.adminWochen(req, url),
+  'POST /api/admin/tag': (req, d) => logbuch.adminTag(req, d),
+  'GET /api/admin/protokoll': (req, d, url) => logbuch.adminProtokoll(req, url),
 };
 
 function leseJson(req) {
@@ -96,7 +102,7 @@ const server = http.createServer(async (req, res) => {
       }
       try {
         const daten = req.method === 'GET' ? {} : await leseJson(req);
-        const { cookie, daten: antwort } = await kontoRoute(req, daten);
+        const { cookie, daten: antwort } = await kontoRoute(req, daten, url);
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) });
         return res.end(JSON.stringify(antwort));
       } catch (e) {

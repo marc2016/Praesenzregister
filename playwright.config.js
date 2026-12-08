@@ -36,6 +36,8 @@ export default defineConfig({
     env: {
       PORT: String(PORT), DATA_DIR, SESSION_SECRET: 'test-geheimnis', HEUTE: '2026-12-09', NACHTRAGEN_TAGE: '14', BEISPIELDATEN: '1',
       GITHUB_CLIENT_ID: 'test-client', GITHUB_CLIENT_SECRET: 'test-geheim',
+      // Admins für die Verwaltung (tests/e2e/verwaltung.spec.js); octo-admin nur über GitHub
+      ADMIN_EMAILS: 'admin@beispiel.de, Chefin@Beispiel.de ,octo-admin@beispiel.de',
       GITHUB_URL: `http://localhost:${GITHUB_PORT}`, GITHUB_API_URL: `http://localhost:${GITHUB_PORT}/api`,
     },
     stdout: 'ignore',

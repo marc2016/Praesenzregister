@@ -21,7 +21,7 @@ function geraetename() {
   return 'Passkey';
 }
 
-function Stammdatenfelder({ werte, setze }) {
+export function Stammdatenfelder({ werte, setze }) {
   const f = (k) => (e) => setze({ ...werte, [k]: e.target.value });
   return (
     <>

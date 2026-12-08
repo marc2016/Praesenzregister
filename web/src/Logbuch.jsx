@@ -9,7 +9,7 @@ const STATUS = { buero: 'Büro', entsendung: 'Entsendung', homeoffice: 'Homeoffi
 const dm = (iso) => `${iso.slice(8)}.${iso.slice(5, 7)}.`;
 const dmy = (iso) => `${dm(iso)}${iso.slice(0, 4)}`;
 
-function Urteil({ w }) {
+export function Urteil({ w }) {
   const erfasst = w.tage.filter((t) => t.status === 'buero' || t.status === 'entsendung').length;
   if (w.status === 'perfekt') return <p className="wochen-urteil perfekt">Perfekte Woche · Klasse {w.klasse} · {w.wp} WP</p>;
   if (w.status === 'neutral') return <p className="wochen-urteil neutral">Feiertagswoche – zählt nicht, die Serie pausiert (§ 13a)</p>;
