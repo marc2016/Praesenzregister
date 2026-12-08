@@ -88,6 +88,18 @@ export default function Jahresuebersicht({ demo = true }) {
   const z = useMemo(() => zaehle(sichtbar), [sichtbar]);
   const spieler = personen.find((p) => p.id === person);
   const name = spieler?.name ?? '';
+  // Handy: zweiter Halbjahresblock beginnt mit der ersten Woche ab Juli
+  const haelfte = useMemo(() => {
+    if (!daten) return 0;
+    const k = daten.wochen.findIndex((w, i) => i > 0 && w.monat === 7);
+    return k > 0 ? k : Math.ceil(daten.wochen.length / 2);
+  }, [daten]);
+  // Die Wochenakte steht unter dem Kalender – auf dem Handy liegt sie oft außerhalb des Bildes
+  const akte = useRef(null);
+  useEffect(() => {
+    if (auswahl) akte.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [auswahl]);
+  const lage = (i) => ({ '--w': i, '--h': i < haelfte ? 0 : 1, '--z': i < haelfte ? i : i - haelfte });
 
   return (
     <section className="blatt breit">
@@ -127,13 +139,16 @@ export default function Jahresuebersicht({ demo = true }) {
       <div className="kalender-huelle">
         {daten ? (
           <div className={`kalender ${filter ? 'gefiltert' : ''}`} key={lauf} style={{ '--wochen': daten.wochen.length }}>
-            <div className="k-ecke" style={{ gridRow: 1, gridColumn: 1 }} />
+            {/* Lage jeder Woche als CSS-Variablen: --w = Spalte auf breiten Bildschirmen; auf dem Handy
+                stehen die Wochen als Zeilen in zwei Halbjahresblöcken (--h = Block, --z = Zeile im Block), siehe mobil.css */}
+            <div className="k-ecke k-ecke-oben" />
             {daten.wochen.map((w, i) => (
-              <div key={w.kw} className="k-monat" style={{ gridRow: 1, gridColumn: i + 2 }}>{i === 0 || daten.wochen[i - 1].monat !== w.monat ? MONATE[w.monat - 1] : ''}</div>
+              <div key={w.kw} className="k-monat" style={lage(i)}>{i === 0 || daten.wochen[i - 1].monat !== w.monat ? MONATE[w.monat - 1] : ''}</div>
             ))}
             {TAGE.map((t, d) => (
               <React.Fragment key={t}>
-                <div className="k-tag" style={{ gridRow: d + 2, gridColumn: 1 }}>{t}</div>
+                <div className="k-tag" style={{ '--d': d }}>{t}</div>
+                <div className="k-tag-2" style={{ '--d': d }} aria-hidden="true">{t}</div>
                 {daten.wochen.map((w, i) => {
                   const s = w.status_tage[d];
                   const verborgen = kopf !== null && i >= kopf;
@@ -141,7 +156,7 @@ export default function Jahresuebersicht({ demo = true }) {
                     <div
                       key={w.kw}
                       className={`zelle tag-${s} ${filter && filter !== s ? 'gedimmt' : ''} ${verborgen ? 'verborgen' : ''} ${auswahl?.kw === w.kw ? 'gewaehlt' : ''}`}
-                      style={{ '--verz': `${i * 18 + d * 40}ms`, gridRow: d + 2, gridColumn: i + 2 }}
+                      style={{ ...lage(i), '--d': d, '--verz': `${i * 18 + d * 40}ms` }}
                       title={`KW ${w.kw} · ${TAGE[d]} ${w.tage[d].slice(8)}.${w.tage[d].slice(5, 7)}. · ${STATUS_TEXT[s]}${daten.feiertage[w.tage[d]] ? ` (${daten.feiertage[w.tage[d]]})` : ''}`}
                       onClick={() => setAuswahl(w)}
                     />
@@ -153,20 +168,20 @@ export default function Jahresuebersicht({ demo = true }) {
               <div
                 key={`r${w.kw}`}
                 className={`wochen-rahmen klasse-${w.klasse} ${kopf !== null && i >= kopf ? 'verborgen' : ''} ${filter ? 'gedimmt' : ''}`}
-                style={{ gridRow: '2 / 7', gridColumn: i + 2, '--verz': `${i * 18 + 300}ms` }}
+                style={{ ...lage(i), '--verz': `${i * 18 + 300}ms` }}
                 aria-hidden="true"
               />
             ))}
-            <div className="k-ecke" style={{ gridRow: 7, gridColumn: 1 }} />
+            <div className="k-ecke k-ecke-unten" />
             {daten.wochen.map((w, i) => (
-              <div key={w.kw} style={{ gridRow: 7, gridColumn: i + 2 }} className={`k-kw ${kopf === i + 1 ? 'kopf' : ''}`}>{w.bestaetigtVon && (kopf === null || i < kopf) ? <span className="siegel klein" title={`KW ${w.kw} beglaubigt (§ 14a)`}><Icon name="check" /></span> : (w.kw % 4 === 1 ? w.kw : '')}</div>
+              <div key={w.kw} style={lage(i)} className={`k-kw ${kopf === i + 1 ? 'kopf' : ''}`}>{w.bestaetigtVon && (kopf === null || i < kopf) ? <span className="siegel klein" title={`KW ${w.kw} beglaubigt (§ 14a)`}><Icon name="check" /></span> : (w.kw % 4 === 1 ? w.kw : '')}</div>
             ))}
           </div>
         ) : <div className="laden">Register wird aufgeschlagen …</div>}
       </div>
 
       {auswahl && (
-        <div className={`wochenakte ${auswahl.status}`}>
+        <div className={`wochenakte ${auswahl.status}`} ref={akte}>
           <div className="akte-kopf">
             <strong>{name} · KW {auswahl.kw}</strong>
             <span>{auswahl.tage[0].slice(8)}.{auswahl.tage[0].slice(5, 7)}. – {auswahl.tage[4].slice(8)}.{auswahl.tage[4].slice(5, 7)}.</span>

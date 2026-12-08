@@ -9,6 +9,7 @@ import { KATALOG } from '../shared/errungenschaften.js';
 const OBERFLAECHE = [
   'office-building', 'bag-suitcase', 'bullhorn', 'check', 'check-decagram', 'star', 'play', 'close',
   'chevron-left', 'chevron-right', 'key-variant', 'github', 'star-four-points', 'snowflake', 'waves', 'menu-up',
+  'menu', 'chevron-down',
 ];
 
 const kamel = (name) => `mdi${name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;

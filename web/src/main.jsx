@@ -9,6 +9,7 @@ import Logbuch from './Logbuch.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
+import './mobil.css';
 import './animationen.css';
 import './icons.css';
 import Icon from './Icon.jsx';
@@ -25,12 +26,17 @@ const REITER = [
 ];
 
 function Kopf({ reiter, setReiter }) {
-  // Auf schmalen Bildschirmen scrollt die Reiterleiste: den aktiven Reiter immer ins Bild holen
-  const nav = useRef(null);
+  // Auf dem Handy stecken die Reiter in einem Menü: Der Knopf zeigt den aktiven Bereich und klappt die Liste auf.
+  // Auf breiten Bildschirmen ist der Knopf ausgeblendet und die Liste die gewohnte Reiterleiste.
+  const [offen, setOffen] = useState(false);
+  useEffect(() => { setOffen(false); }, [reiter]);
   useEffect(() => {
-    const n = nav.current, b = n?.querySelector('.aktiv');
-    if (n && b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-  }, [reiter]);
+    if (!offen) return;
+    const taste = (e) => { if (e.key === 'Escape') setOffen(false); };
+    addEventListener('keydown', taste);
+    return () => removeEventListener('keydown', taste);
+  }, [offen]);
+  const aktiv = REITER.find(([id]) => id === reiter)?.[1] ?? '';
   return (
     <header className="kopf">
       <div className="kopf-innen">
@@ -41,10 +47,17 @@ function Kopf({ reiter, setReiter }) {
           <div className="untertitel">Amtliches Register der Perfekten Woche</div>
         </div>
       </div>
-      {reiter && <nav className="reiter" aria-label="Bereiche" ref={nav}>
-        {REITER.map(([id, label]) => (
-          <button key={id} className={reiter === id ? 'aktiv' : ''} onClick={() => setReiter(id)}>{label}</button>
-        ))}
+      {reiter && offen && <div className="menue-schleier" onClick={() => setOffen(false)} aria-hidden="true" />}
+      {reiter && <nav className={`reiter ${offen ? 'offen' : ''}`} aria-label="Bereiche">
+        <button className="menue-knopf" aria-expanded={offen} aria-controls="reiter-liste" aria-label={`Menü, aktueller Bereich: ${aktiv}`} onClick={() => setOffen(!offen)}>
+          <Icon name="menu" className="menue-icon" /><span className="menue-aktiv">{aktiv}</span><Icon name="chevron-down" className="menue-pfeil" />
+        </button>
+        <div className="reiter-liste" id="reiter-liste">
+          {REITER.map(([id, label]) => (
+            <button key={id} className={reiter === id ? 'aktiv' : ''} aria-current={reiter === id ? 'page' : undefined}
+              onClick={() => { setReiter(id); setOffen(false); }}>{label}</button>
+          ))}
+        </div>
       </nav>}
     </header>
   );
@@ -153,7 +166,7 @@ function Quotenrechner() {
         <Spieler titel="Kollege" wert={kollege} setWert={setKollege} />
       </div>
       <div className="tafel-huelle"><table className="tafel">
-        <thead><tr><th></th><th>Beschäftigungs&shy;wochen</th><th>Wertpunkte</th><th>Quote <span className="nowrap">(WP/Woche)</span></th></tr></thead>
+        <thead><tr><th></th><th>Beschäftigungs&shy;wochen</th><th>Wertpunkte</th><th>Quote <span className="nowrap">(WP/<wbr />Woche)</span></th></tr></thead>
         <tbody>
           <tr><td>Ich</td><td>{de(q1.wochen)}</td><td>{wpVon(ich)}</td><td>{de(q1.quote, 2)}</td></tr>
           <tr><td>Kollege</td><td>{de(q2.wochen)}</td><td>{wpVon(kollege)}</td><td>{de(q2.quote, 2)}</td></tr>
