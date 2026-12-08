@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Icon from './Icon.jsx';
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -82,32 +83,32 @@ export default function Logbuch({ zuKonto }) {
             : h.feiertag ? <p>Heute ist Feiertag ({h.feiertag}). Nach § 6 zählt diese Woche nicht.</p>
               : h.art ? (
                 <div className="eingecheckt">
-                  <span className="haken-gross" aria-hidden="true">✓</span>
+                  <span className="haken-gross"><Icon name="check" /></span>
                   <div><strong>Eingecheckt: {STATUS[h.art]}</strong><div className="hinweis">Heute zählt für die Perfekte Woche.</div></div>
                   <button className="knopf zweit" onClick={() => trageEin(h.datum, null)} disabled={beschaeftigt}>Rückgängig</button>
                 </div>
               ) : (
                 <div className="check-knoepfe">
-                  <button className="knopf gross" onClick={() => trageEin(h.datum, 'buero')} disabled={beschaeftigt}>🏢 Im Büro einchecken</button>
-                  <button className="knopf zweit gross" onClick={() => trageEin(h.datum, 'entsendung')} disabled={beschaeftigt}>🧳 Auf Entsendung</button>
+                  <button className="knopf gross" onClick={() => trageEin(h.datum, 'buero')} disabled={beschaeftigt}><Icon name="office-building" /> Im Büro einchecken</button>
+                  <button className="knopf zweit gross" onClick={() => trageEin(h.datum, 'entsendung')} disabled={beschaeftigt}><Icon name="bag-suitcase" /> Auf Entsendung</button>
                 </div>
               )}
         {h.angekuendigt ? (
           <div className="ankuendigung an">
-            <span aria-hidden="true">📣</span>
+            <Icon name="bullhorn" className="ankuendigung-icon" />
             <div><strong>Perfekte Woche angekündigt</strong><div className="hinweis">Jetzt gilt’s. Wer ankündigt und scheitert, trägt den Spott mit Würde (§ 15).</div></div>
             {h.ankuendigen.moeglich && <button className="knopf zweit" onClick={() => kuendigeAn(false)} disabled={beschaeftigt}>Zurückziehen</button>}
           </div>
         ) : h.ankuendigen.moeglich && (
           <div className="ankuendigung">
-            <button className="knopf zweit" onClick={() => kuendigeAn(true)} disabled={beschaeftigt}>📣 Perfekte Woche ankündigen</button>
+            <button className="knopf zweit" onClick={() => kuendigeAn(true)} disabled={beschaeftigt}><Icon name="bullhorn" /> Perfekte Woche ankündigen</button>
             <span className="hinweis">Freiwillig und nur am Montag (§ 15).</span>
           </div>
         )}
       </div>
 
       {z.ankuendigungenDieseWoche.length > 0 && (
-        <p className="hinweis angekuendigt-liste">📣 Diese Woche angekündigt: {z.ankuendigungenDieseWoche.map((a) => (a.ich ? `${a.name} (du)` : a.name)).join(', ')}</p>
+        <p className="hinweis angekuendigt-liste"><Icon name="bullhorn" /> Diese Woche angekündigt: {z.ankuendigungenDieseWoche.map((a) => (a.ich ? `${a.name} (du)` : a.name)).join(', ')}</p>
       )}
 
       <div className="kennzahlen">
@@ -118,9 +119,9 @@ export default function Logbuch({ zuKonto }) {
       </div>
 
       <div className="wochen-kopf">
-        <button className="knopf zweit" aria-label="Vorige Woche" onClick={() => setIndex(wIndex - 1)} disabled={wIndex === 0}>‹</button>
+        <button className="knopf zweit" aria-label="Vorige Woche" onClick={() => setIndex(wIndex - 1)} disabled={wIndex === 0}><Icon name="chevron-left" /></button>
         <h3>KW {w.kw} · {dm(w.tage[0].datum)} – {dm(w.tage[4].datum)}</h3>
-        <button className="knopf zweit" aria-label="Nächste Woche" onClick={() => setIndex(wIndex + 1)} disabled={wIndex === z.wochen.length - 1}>›</button>
+        <button className="knopf zweit" aria-label="Nächste Woche" onClick={() => setIndex(wIndex + 1)} disabled={wIndex === z.wochen.length - 1}><Icon name="chevron-right" /></button>
       </div>
       <div className="woche-tage">
         {w.tage.map((t, i) => (
@@ -140,8 +141,8 @@ export default function Logbuch({ zuKonto }) {
       <Urteil w={w} />
       {(w.angekuendigt || w.bestaetigtVon) && (
         <p className="wochen-marken">
-          {w.angekuendigt && <span className="wochen-marke">📣 Angekündigt</span>}
-          {w.bestaetigtVon && <span className="wochen-marke beglaubigt-marke">✓ Beglaubigt von {w.bestaetigtVon}</span>}
+          {w.angekuendigt && <span className="wochen-marke"><Icon name="bullhorn" /> Angekündigt</span>}
+          {w.bestaetigtVon && <span className="wochen-marke beglaubigt-marke"><Icon name="check-decagram" /> Beglaubigt von {w.bestaetigtVon}</span>}
         </p>
       )}
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
@@ -154,7 +155,7 @@ export default function Logbuch({ zuKonto }) {
           <ul className="beglaubigen-liste">
             {z.zuBeglaubigen.map((b) => (
               <li key={`${b.benutzer}-${b.montag}`}>
-                <span className="siegel gross" aria-hidden="true">✓</span>
+                <span className="siegel gross"><Icon name="check" /></span>
                 <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dm(b.montag)} · {b.buerotage} Bürotage · Klasse {b.klasse} · {b.wp} WP</div></div>
                 <button className="knopf" onClick={() => bestaetige(b)} disabled={beschaeftigt} aria-label={`${b.name} KW ${b.kw} bestätigen`}>Bestätigen</button>
               </li>

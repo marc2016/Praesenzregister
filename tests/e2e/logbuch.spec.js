@@ -18,7 +18,7 @@ test.describe('Einchecken in der Oberfläche', () => {
     await neuesKonto(page);
     await page.goto('/#logbuch');
     await expect(page.locator('.einchecken-datum')).toHaveText('Heute · Mittwoch, 09.12.2026');
-    await page.getByRole('button', { name: '🏢 Im Büro einchecken' }).click();
+    await page.getByRole('button', { name: 'Im Büro einchecken' }).click();
     await expect(page.locator('.eingecheckt')).toContainText('Eingecheckt: Büro');
     await expect(tag(page, 'Mi 09.12.')).toHaveValue('buero');
     await expect(page.locator('.wochen-urteil')).toHaveText('Läuft: 1 von 5 Tagen im Büro oder auf Entsendung – diese Woche wird keine Perfekte Woche mehr');
@@ -26,14 +26,14 @@ test.describe('Einchecken in der Oberfläche', () => {
     await page.reload();
     await expect(page.locator('.eingecheckt')).toContainText('Eingecheckt: Büro');
     await page.getByRole('button', { name: 'Rückgängig' }).click();
-    await expect(page.getByRole('button', { name: '🏢 Im Büro einchecken' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Im Büro einchecken' })).toBeVisible();
     await expect(tag(page, 'Mi 09.12.')).toHaveValue('');
   });
 
   test('auf Entsendung einchecken', async ({ page }) => {
     await neuesKonto(page);
     await page.goto('/#logbuch');
-    await page.getByRole('button', { name: '🧳 Auf Entsendung' }).click();
+    await page.getByRole('button', { name: 'Auf Entsendung' }).click();
     await expect(page.locator('.eingecheckt')).toContainText('Eingecheckt: Entsendung');
   });
 
@@ -99,9 +99,9 @@ test.describe('Einchecken in der Oberfläche', () => {
     await page.goto('/#logbuch');
     await page.route('**/api/logbuch', (r) => (r.request().method() === 'POST'
       ? r.fulfill({ status: 400, json: { fehler: 'Testfehler vom Server.' } }) : r.continue()));
-    await page.getByRole('button', { name: '🏢 Im Büro einchecken' }).click();
+    await page.getByRole('button', { name: 'Im Büro einchecken' }).click();
     await expect(page.locator('.meldung.fehler')).toHaveText('Testfehler vom Server.');
-    await expect(page.getByRole('button', { name: '🏢 Im Büro einchecken' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Im Büro einchecken' })).toBeEnabled();
   });
 });
 

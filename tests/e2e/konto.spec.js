@@ -129,13 +129,13 @@ test.describe('Passkeys', () => {
     await expect(page.locator('.passkey-liste li')).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Abmelden' }).click();
-    await page.getByRole('button', { name: '🔑 Mit Passkey anmelden' }).click();
+    await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
     await expect(page.getByRole('heading', { name: 'Mein Konto' })).toBeVisible();
     await expect(page.locator('.kontokarte')).toContainText(d.email);
 
     // Zweite Anmeldung: Signaturzähler steigt, wird akzeptiert
     await page.getByRole('button', { name: 'Abmelden' }).click();
-    await page.getByRole('button', { name: '🔑 Mit Passkey anmelden' }).click();
+    await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
     await expect(page.getByRole('heading', { name: 'Mein Konto' })).toBeVisible();
 
     await page.locator('.passkey-liste li').getByRole('button', { name: 'Entfernen' }).click();
@@ -144,7 +144,7 @@ test.describe('Passkeys', () => {
 
     // Nach dem Entfernen ist der Passkey keinem Konto mehr zugeordnet
     await page.getByRole('button', { name: 'Abmelden' }).click();
-    await page.getByRole('button', { name: '🔑 Mit Passkey anmelden' }).click();
+    await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
     await expect(page.locator('.meldung.fehler')).toHaveText('Dieser Passkey ist keinem Konto zugeordnet.');
   });
 
@@ -157,7 +157,7 @@ test.describe('Passkeys', () => {
       const orig = navigator.credentials.get.bind(navigator.credentials);
       navigator.credentials.get = (o) => orig({ ...o, publicKey: { ...o.publicKey, timeout: 1000 } });
     });
-    await page.getByRole('button', { name: '🔑 Mit Passkey anmelden' }).click();
+    await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
     await expect(page.locator('.meldung.fehler')).toHaveText('Vorgang abgebrochen.', { timeout: 10_000 });
   });
 });

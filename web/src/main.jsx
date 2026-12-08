@@ -9,6 +9,8 @@ import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
 import './animationen.css';
+import './icons.css';
+import Icon from './Icon.jsx';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
@@ -44,7 +46,7 @@ function Ehrentafel() {
   return (
     <section className="ehrentafel" aria-label="Ehrentafel">
       <div className="titel-karte">
-        <div className="titel-medaille">★</div>
+        <div className="titel-medaille"><Icon name="star" /></div>
         <div><div className="titel-name">{titel('praesenzmeister', EHRENTAFEL.amtierenderPraesenzmeister.geschlecht)}</div><div className="titel-traeger">{EHRENTAFEL.amtierenderPraesenzmeister.name}</div><div className="titel-info">Stand {EHRENTAFEL.amtierenderPraesenzmeister.stand} · wandert nach Quote · § 12a</div></div>
       </div>
     </section>
@@ -156,7 +158,7 @@ function Quotenrechner() {
 function Medaille({ e, gross, spielt }) {
   return (
     <div className={`medaille anim-${e.anim} ${spielt ? 'spielt' : ''} ${gross ? 'gross' : ''}`}>
-      <span className="icon" aria-hidden="true">{e.icon}</span>
+      <span className="icon"><Icon name={e.icon} /></span>
     </div>
   );
 }

@@ -1,17 +1,26 @@
 // Einbettbares Abzeichen (SVG) – Name, Titel, Erfolge und Mini-Erfolge.
 // Wird vom Server unter /b/<person>.svg ausgeliefert und in der App als Vorschau gezeigt.
 import { erfolge, miniErfolge } from './erfolge.js';
+import { iconSvg } from './icons.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function abzeichenSvg(profil) {
   const B = 520, H = 200;
   const icons = profil.erfolge.slice(-12).map((e, i) =>
-    `<g transform="translate(${150 + i * 30} 118)"><circle r="13" fill="#1e2d52" stroke="#c9962e" stroke-width="1.2"/><text y="5" font-size="14" text-anchor="middle">${e.icon}</text></g>`).join('');
+    `<g transform="translate(${150 + i * 30} 118)"><circle r="13" fill="#1e2d52" stroke="#c9962e" stroke-width="1.2"/>${iconSvg(e.icon, { groesse: 16, farbe: '#F3D27A' })}</g>`).join('');
+  // Mini-Erfolge: Icon und Zähler nebeneinander, so viele wie in die Zeile passen
+  let mx = 232;
   const topMinis = miniErfolge
     .map((m) => ({ ...m, n: profil.minis[m.id] || 0 }))
     .filter((m) => m.n > 0).sort((a, b) => b.n - a.n).slice(0, 7)
-    .map((m) => `${m.icon} ×${m.n}`).join('    ');
+    .map((m) => {
+      const breite = 22 + String(m.n).length * 7;
+      if (mx + breite > B - 12) return '';
+      const teil = `${iconSvg(m.icon, { x: mx + 7, y: 166, groesse: 14, farbe: '#c9d1e3' })}<text x="${mx + 16}" y="170" font-family="Arial, sans-serif" font-size="12" fill="#c9d1e3">×${m.n}</text>`;
+      mx += breite + 8;
+      return teil;
+    }).join('');
   const s = profil.statistik;
   // Lange Titel (z. B. „Amtierende Präsenzmeisterin“) dürfen nicht unter den Meisterstern laufen
   const kopfzeile = `PRÄSENZREGISTER · ${profil.titel.toUpperCase()}`;
@@ -32,7 +41,7 @@ export function abzeichenSvg(profil) {
   <text x="150" y="72" font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#ffffff">${esc(profil.name)}</text>
   <text x="150" y="96" font-family="Arial, sans-serif" font-size="13" fill="#c9d1e3">${profil.erfolge.length}/${erfolge.length} Erfolge · ${s.gesamt} Perfekte Wochen · ${profil.beglaubigt ?? 0} beglaubigt · ${s.wpGesamt} WP</text>
   ${icons || '<text x="150" y="123" font-family="Arial, sans-serif" font-size="12" fill="#9aa4b8">Noch keine Erfolge – die erste Perfekte Woche wartet.</text>'}
-  <text x="150" y="170" font-family="Arial, sans-serif" font-size="12" fill="#c9d1e3">Mini-Erfolge  ${topMinis || 'folgen'}</text>
-  ${profil.istMeister ? `<g transform="translate(${B - 40} 34)"><circle r="18" fill="url(#g)"/><text y="6" font-size="18" text-anchor="middle" fill="#14213d">★</text></g>` : ''}
+  <text x="150" y="170" font-family="Arial, sans-serif" font-size="12" fill="#c9d1e3">Mini-Erfolge${topMinis ? '' : '  folgen'}</text>${topMinis}
+  ${profil.istMeister ? `<g class="meisterstern" transform="translate(${B - 40} 34)"><circle r="18" fill="url(#g)"/>${iconSvg('star', { groesse: 22, farbe: '#14213d' })}</g>` : ''}
 </svg>`;
 }

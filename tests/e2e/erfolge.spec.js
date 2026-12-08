@@ -104,3 +104,21 @@ test.describe('Abzeichen', () => {
     expect(readFileSync(pfad, 'utf8')).toMatch(/^<svg/);
   });
 });
+
+test.describe('Icons', () => {
+  test('keine Emojis in der Oberfläche, Erfolge mit Material-Design-Icons', async ({ page }) => {
+    const emoji = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
+    for (const reiter of ['uebersicht', 'erfolge', 'abzeichen', 'logbuch', 'konto', 'nachschlagewerk']) {
+      await page.goto(`/#${reiter}`);
+      await expect(page.locator('main h2, main .umschalter').first()).toBeVisible();
+      const text = await page.locator('body').innerText();
+      expect(text.match(emoji)?.[0], `Emoji im Reiter ${reiter}`).toBeUndefined();
+    }
+    await page.goto('/#erfolge');
+    await expect(page.locator('.erfolg .medaille svg.mdi path')).toHaveCount(62);
+    // Abzeichen-SVG enthält Icon-Pfade statt Emoji-Text
+    const svg = await (await page.request.get('/b/ich.svg')).text();
+    expect(svg.match(emoji)).toBeNull();
+    expect(svg).toContain('<path transform=');
+  });
+});

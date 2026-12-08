@@ -109,7 +109,7 @@ test.describe('Abzeichen', () => {
 
   test('genau ein Abzeichen trägt den Meisterstern', async ({ request }) => {
     const svgs = await Promise.all(['ich', 'kollege', 'reisende'].map(async (p) => (await request.get(`/b/${p}.svg`)).text()));
-    expect(svgs.filter((s) => s.includes('>★</text>'))).toHaveLength(1);
+    expect(svgs.filter((s) => s.includes('class="meisterstern"'))).toHaveLength(1);
   });
 });
 

@@ -42,6 +42,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 | `shared/kalender.js` | Kalenderwochen, Feiertage NRW 2026, Beispieldaten |
 | `server/index.js` | Node.js-Server ohne Abhängigkeiten, API + statische Auslieferung |
 | `web/src/` | React-App (`main.jsx`, `Jahresuebersicht.jsx`) und Styles |
+| `shared/icons.js` | Material Design Icons (Pictogrammers, Apache 2.0) als SVG-Pfade, erzeugt mit `npm run icons` aus `@mdi/js` |
 | `web/public/logo.svg` | Logo: fünf Säulen, Montag bis Freitag |
 
 ## API

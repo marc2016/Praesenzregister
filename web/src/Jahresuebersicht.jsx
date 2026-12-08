@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { demoKalender, DEMO_PERSONEN } from '../../shared/kalender.js';
 import { feiertage, BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';
+import Icon from './Icon.jsx';
 
 // Holt Daten vom Server; ohne Server (statische Vorschau) greifen die Beispieldaten.
 const holeJson = (url, ersatz) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject())).catch(ersatz);
@@ -94,7 +95,7 @@ export default function Jahresuebersicht() {
           <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Person">
             {personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button className="knopf" onClick={() => { setAuswahl(null); setKopf(0); }} disabled={!daten}>▶ Jahr abspielen</button>
+          <button className="knopf" onClick={() => { setAuswahl(null); setKopf(0); }} disabled={!daten}><Icon name="play" /> Jahr abspielen</button>
         </div>
       </div>
       {spieler && (
@@ -117,7 +118,7 @@ export default function Jahresuebersicht() {
             <i className={`tag-${k}`} />{l}
           </button>
         ))}
-        <span className="leg-info"><i className="rahmen-A" />Klasse A <i className="rahmen-B" />Klasse B <span className="siegel klein" style={{ marginLeft: 6 }}>✓</span> Beglaubigt</span>
+        <span className="leg-info"><i className="rahmen-A" />Klasse A <i className="rahmen-B" />Klasse B <span className="siegel klein" style={{ marginLeft: 6 }}><Icon name="check" /></span> Beglaubigt</span>
       </div>
 
       <div className="kalender-huelle">
@@ -155,7 +156,7 @@ export default function Jahresuebersicht() {
             ))}
             <div className="k-ecke" style={{ gridRow: 7, gridColumn: 1 }} />
             {daten.wochen.map((w, i) => (
-              <div key={w.kw} style={{ gridRow: 7, gridColumn: i + 2 }} className={`k-kw ${kopf === i + 1 ? 'kopf' : ''}`}>{w.bestaetigtVon && (kopf === null || i < kopf) ? <span className="siegel klein" title={`KW ${w.kw} beglaubigt (§ 14a)`}>✓</span> : (w.kw % 4 === 1 ? w.kw : '')}</div>
+              <div key={w.kw} style={{ gridRow: 7, gridColumn: i + 2 }} className={`k-kw ${kopf === i + 1 ? 'kopf' : ''}`}>{w.bestaetigtVon && (kopf === null || i < kopf) ? <span className="siegel klein" title={`KW ${w.kw} beglaubigt (§ 14a)`}><Icon name="check" /></span> : (w.kw % 4 === 1 ? w.kw : '')}</div>
             ))}
           </div>
         ) : <div className="laden">Register wird aufgeschlagen …</div>}
@@ -166,7 +167,7 @@ export default function Jahresuebersicht() {
           <div className="akte-kopf">
             <strong>{name} · KW {auswahl.kw}</strong>
             <span>{auswahl.tage[0].slice(8)}.{auswahl.tage[0].slice(5, 7)}. – {auswahl.tage[4].slice(8)}.{auswahl.tage[4].slice(5, 7)}.</span>
-            <button className="schliessen" onClick={() => setAuswahl(null)} aria-label="Schließen">×</button>
+            <button className="schliessen" onClick={() => setAuswahl(null)} aria-label="Schließen"><Icon name="close" /></button>
           </div>
           <div className="akte-tage">
             {auswahl.status_tage.map((s, d) => (
@@ -178,7 +179,7 @@ export default function Jahresuebersicht() {
           <div className="akte-urteil">
             {auswahl.status === 'perfekt' && <>Perfekte Woche · Klasse {auswahl.klasse} · {auswahl.wp} WP</>}
             {auswahl.status === 'perfekt' && (auswahl.bestaetigtVon
-              ? <div className="beglaubigt"><span className="siegel">✓</span>Beglaubigt durch {personen.find((p) => p.id === auswahl.bestaetigtVon)?.name ?? auswahl.bestaetigtVon} · § 14a</div>
+              ? <div className="beglaubigt"><span className="siegel"><Icon name="check" /></span>Beglaubigt durch {personen.find((p) => p.id === auswahl.bestaetigtVon)?.name ?? auswahl.bestaetigtVon} · § 14a</div>
               : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll</div>)}
             {auswahl.status === 'neutral' && <>Feiertagswoche – annulliert nach § 6, Serie pausiert (§ 13a)</>}
             {auswahl.status === 'verfehlt' && <>Keine Perfekte Woche – nicht erfasste Tage gelten als Homeoffice und beenden die Serie</>}

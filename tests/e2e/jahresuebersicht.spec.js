@@ -71,7 +71,7 @@ test('Feiertagswoche und verfehlte Woche werden erklärt', async ({ page, reques
 });
 
 test('„Jahr abspielen“ blendet Wochen nacheinander ein', async ({ page }) => {
-  await page.getByRole('button', { name: '▶ Jahr abspielen' }).click();
+  await page.getByRole('button', { name: 'Jahr abspielen' }).click();
   await expect(page.locator('.zaehler').filter({ hasText: 'Laufende Serie' })).toBeVisible();
   await expect(page.locator('.zelle.verborgen').first()).toBeAttached();
   // 53 Wochen × 140 ms + 900 ms Nachlauf

@@ -1,6 +1,9 @@
 /* Animationen der Erfolge. Jede Medaille trägt .anim-<name>; abgespielt wird bei .spielt. */
 .medaille { position: relative; display: grid; place-items: center; }
-.medaille .icon { display: inline-block; line-height: 1; transform-origin: 50% 60%; }
+.medaille .icon { display: inline-block; line-height: 1; transform-origin: 50% 60%; color: #1e2d52; }
+.medaille .icon .mdi { display: block; }
+.erfolg.frei .medaille .icon, .medaille.gross .icon { color: #9a6b12; }
+.erfolg.mini.frei .medaille .icon { color: #2f4a8a; }
 .medaille::before, .medaille::after { position: absolute; pointer-events: none; opacity: 0; font-size: .45em; }
 .spielt .icon { animation-duration: 1.6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 
@@ -52,7 +55,7 @@
 @keyframes fliegen { 0% { transform: translate(-90%, 30%) rotate(-10deg); opacity: 0 } 15% { opacity: 1 } 50% { transform: translate(0, -10%) rotate(0) } 85% { opacity: 1 } 100% { transform: translate(90%, -40%) rotate(10deg); opacity: 0 } }
 
 .spielt.anim-treffer .icon { animation-name: treffer; animation-duration: 1.3s; }
-.spielt.anim-treffer::after { content: '✦'; color: var(--gold); font-size: .5em; animation: funke 1.3s infinite; }
+.spielt.anim-treffer::after { content: ''; width: .5em; height: .5em; background: var(--gold); -webkit-mask: var(--mdi-star-four-points) center / contain no-repeat; mask: var(--mdi-star-four-points) center / contain no-repeat; animation: funke 1.3s infinite; }
 @keyframes treffer { 0% { transform: scale(2.2); opacity: 0 } 35% { transform: scale(.9); opacity: 1 } 45% { transform: scale(1.06) } 55%,100% { transform: scale(1) } }
 @keyframes funke { 0%,30% { opacity: 0; transform: scale(.2) } 40% { opacity: 1; transform: scale(1.4) } 70%,100% { opacity: 0; transform: scale(2) } }
 
@@ -63,13 +66,14 @@
 @keyframes fahren { 0% { transform: translateX(-110%); opacity: 0 } 20% { opacity: 1 } 45%,55% { transform: translateX(0) } 80% { opacity: 1 } 100% { transform: translateX(110%); opacity: 0 } }
 
 .spielt.anim-explodieren .icon { animation-name: explodieren; animation-duration: 1.4s; }
-.spielt.anim-explodieren::before { content: '✦ ✧ ✦'; color: #ffcf5a; letter-spacing: .4em; animation: funken 1.4s infinite; }
-.spielt.anim-explodieren::after { content: '✧ ✦ ✧'; color: #ff7b7b; letter-spacing: .4em; animation: funken 1.4s .2s infinite; }
+.spielt.anim-explodieren::before, .spielt.anim-explodieren::after { content: ''; width: 1.7em; height: .45em; -webkit-mask: var(--mdi-star-four-points) 0 0 / .45em .45em space no-repeat; mask: var(--mdi-star-four-points) 0 0 / .45em .45em space no-repeat; }
+.spielt.anim-explodieren::before { background: #ffcf5a; animation: funken 1.4s infinite; }
+.spielt.anim-explodieren::after { background: #ff7b7b; animation: funken 1.4s .2s infinite; transform: rotate(45deg); }
 @keyframes explodieren { 0% { transform: scale(.3) } 30% { transform: scale(1.25) } 50%,100% { transform: scale(1) } }
 @keyframes funken { 0% { opacity: 0; transform: scale(.3) } 30% { opacity: 1 } 100% { opacity: 0; transform: scale(2.2) rotate(30deg) } }
 
-.spielt.anim-schnee::before, .spielt.anim-schnee::after { content: '❄ · ❄'; color: #bfe3ff; top: 0; letter-spacing: .5em; animation: rieseln 2.2s linear infinite; }
-.spielt.anim-schnee::after { content: '· ❄ ·'; animation-delay: 1.1s; }
+.spielt.anim-schnee::before, .spielt.anim-schnee::after { content: ''; width: 1.6em; height: .4em; background: #bfe3ff; top: 0; -webkit-mask: var(--mdi-snowflake) 0 0 / .4em .4em space no-repeat; mask: var(--mdi-snowflake) 0 0 / .4em .4em space no-repeat; animation: rieseln 2.2s linear infinite; }
+.spielt.anim-schnee::after { width: .4em; animation-delay: 1.1s; }
 .spielt.anim-schnee .icon { animation-name: schweben; animation-duration: 3s; }
 @keyframes rieseln { 0% { opacity: 0; transform: translateY(-20%) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(260%) } }
 
@@ -80,7 +84,7 @@
 @keyframes fallen { 0% { transform: translate(-20%, -60%) rotate(-30deg); opacity: 0 } 15% { opacity: 1 } 40% { transform: translate(20%, -20%) rotate(20deg) } 70% { transform: translate(-15%, 15%) rotate(-15deg) } 100% { transform: translate(0, 40%) rotate(0); opacity: 0 } }
 
 .spielt.anim-dampfen .icon { animation-name: wackeln; animation-duration: 3s; }
-.spielt.anim-dampfen::before, .spielt.anim-dampfen::after { content: '∿'; top: 0; color: #cfd6e4; font-size: .55em; animation: dampf 1.8s ease-out infinite; }
+.spielt.anim-dampfen::before, .spielt.anim-dampfen::after { content: ''; top: 0; width: .3em; height: .3em; background: #cfd6e4; -webkit-mask: var(--mdi-waves) center / contain no-repeat; mask: var(--mdi-waves) center / contain no-repeat; animation: dampf 1.8s ease-out infinite; }
 .spielt.anim-dampfen::before { left: 38% } .spielt.anim-dampfen::after { left: 52%; animation-delay: .9s; }
 @keyframes dampf { 0% { opacity: 0; transform: translateY(40%) scaleX(.6) } 30% { opacity: .9 } 100% { opacity: 0; transform: translateY(-80%) scaleX(1.3) } }
 
