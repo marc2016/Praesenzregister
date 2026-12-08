@@ -3,6 +3,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.TEST_PORT) || 3100;
+const GITHUB_PORT = PORT + 1;
 const DATA_DIR = process.env.TEST_DATA_DIR || 'test-results/.daten';
 
 export default defineConfig({
@@ -22,12 +23,21 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobil', use: { ...devices['Pixel 7'] }, testIgnore: /api|konto-api|parallel/ },
   ],
-  webServer: {
+  webServer: [{
+    command: `node tests/e2e/github-attrappe.js ${GITHUB_PORT}`,
+    port: GITHUB_PORT,
+    reuseExistingServer: false,
+    stdout: 'ignore',
+  }, {
     command: `node -e "require('fs').rmSync('${DATA_DIR}',{recursive:true,force:true})" && node server/index.js`,
     url: `http://localhost:${PORT}/api/personen`,
     reuseExistingServer: false,
-    env: { PORT: String(PORT), DATA_DIR, SESSION_SECRET: 'test-geheimnis' },
+    env: {
+      PORT: String(PORT), DATA_DIR, SESSION_SECRET: 'test-geheimnis',
+      GITHUB_CLIENT_ID: 'test-client', GITHUB_CLIENT_SECRET: 'test-geheim',
+      GITHUB_URL: `http://localhost:${GITHUB_PORT}`, GITHUB_API_URL: `http://localhost:${GITHUB_PORT}/api`,
+    },
     stdout: 'ignore',
     stderr: 'pipe',
-  },
+  }],
 });

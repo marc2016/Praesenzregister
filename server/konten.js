@@ -91,7 +91,33 @@ export function erstelleKonten(datenOrdner) {
   }
 
   const fehler = (code, text) => Object.assign(new Error(text), { code });
-  const oeffentlich = (b) => ({ id: b.id, email: b.email, name: b.name, geschlecht: b.geschlecht, bundesland: b.bundesland, eintritt: b.eintritt, erstellt: b.erstellt, passkeys: b.passkeys.map((p) => ({ id: p.id, name: p.name, erstellt: p.erstellt })) });
+  const oeffentlich = (b) => ({
+    id: b.id, email: b.email, name: b.name, geschlecht: b.geschlecht, bundesland: b.bundesland, eintritt: b.eintritt, erstellt: b.erstellt,
+    passkeys: b.passkeys.map((p) => ({ id: p.id, name: p.name, erstellt: p.erstellt })),
+    github: b.github ? { login: b.github.login } : null,
+    hatPasswort: Boolean(b.passwort),
+    stammdatenFehlen: !b.geschlecht || !b.bundesland || !b.eintritt,
+  });
+
+  // Anmeldung mit GitHub (OAuth). Aktiv, sobald GITHUB_CLIENT_ID und GITHUB_CLIENT_SECRET gesetzt sind.
+  const GH = {
+    id: process.env.GITHUB_CLIENT_ID,
+    geheim: process.env.GITHUB_CLIENT_SECRET,
+    web: (process.env.GITHUB_URL || 'https://github.com').replace(/\/$/, ''),
+    api: (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, ''),
+  };
+  const githubAktiv = Boolean(GH.id && GH.geheim);
+  const OAUTH_COOKIE = 'pr_github';
+  const cookieWert = (req, name) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+  const oauthCookie = (wert, req, maxAge) => {
+    const sicher = req.headers['x-forwarded-proto'] === 'https' || process.env.COOKIE_SECURE === '1';
+    return `${OAUTH_COOKIE}=${wert}; HttpOnly; SameSite=Lax; Path=/api/konto/github; Max-Age=${maxAge}${sicher ? '; Secure' : ''}`;
+  };
+  async function githubJson(url, optionen = {}) {
+    const r = await fetch(url, { ...optionen, headers: { Accept: 'application/json', 'User-Agent': 'Praesenzregister', ...optionen.headers } });
+    if (!r.ok) throw fehler(502, `GitHub antwortet mit ${r.status}.`);
+    return r.json();
+  }
 
   function pruefeStammdaten(d) {
     const email = String(d.email || '').trim().toLowerCase();
@@ -131,7 +157,8 @@ export function erstelleKonten(datenOrdner) {
       const sperre = fehlversuche.get(email);
       if (sperre && sperre.anzahl >= 5 && sperre.bis > Date.now()) throw fehler(429, 'Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.');
       const b = (await lade()).find((x) => x.email === email);
-      const ok = b ? await vergleiche(String(d.passwort || ''), b.passwort) : (await hashe('blind'), false);
+      // Konten ohne Passwort (nur GitHub/Passkey) verhalten sich wie eine unbekannte E-Mail
+      const ok = b?.passwort ? await vergleiche(String(d.passwort || ''), b.passwort) : (await hashe('blind'), false);
       if (!ok) {
         const f = fehlversuche.get(email) || { anzahl: 0, bis: 0 };
         fehlversuche.set(email, { anzahl: f.anzahl + 1, bis: Date.now() + 10 * 60e3 });
@@ -142,6 +169,77 @@ export function erstelleKonten(datenOrdner) {
     },
 
     abmelden: () => ({ cookie: abmeldeCookie, daten: { ok: true } }),
+
+    anbieter: () => ({ daten: { github: githubAktiv } }),
+
+    // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
+    githubStart(req) {
+      if (!githubAktiv) throw fehler(404, 'Anmeldung mit GitHub ist nicht eingerichtet.');
+      const state = b64url.enc(crypto.randomBytes(24));
+      const ziel = new URL(`${GH.web}/login/oauth/authorize`);
+      ziel.search = new URLSearchParams({
+        client_id: GH.id, redirect_uri: `${rp(req).origin}/api/konto/github/callback`, scope: 'read:user user:email', state, allow_signup: 'true',
+      });
+      return { weiterleitung: ziel.toString(), cookies: [oauthCookie(state, req, 600)] };
+    },
+
+    // Schritt 2: Rückkehr von GitHub. Liefert immer eine Weiterleitung zurück in die App.
+    async githubRueckkehr(req, url) {
+      const zurueck = (fehlertext) => ({
+        weiterleitung: fehlertext ? `/?github=fehler&grund=${encodeURIComponent(fehlertext)}#konto` : '/?github=ok#konto',
+        cookies: [oauthCookie('', req, 0)],
+      });
+      if (!githubAktiv) return zurueck('Anmeldung mit GitHub ist nicht eingerichtet.');
+      if (url.searchParams.get('error')) return zurueck('Anmeldung bei GitHub abgebrochen.');
+      const state = url.searchParams.get('state') || '';
+      const erwartet = cookieWert(req, OAUTH_COOKIE) || '';
+      if (!state || state.length !== erwartet.length || !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(erwartet))) {
+        return zurueck('Sicherheitsprüfung fehlgeschlagen. Bitte erneut versuchen.');
+      }
+      try {
+        const token = await githubJson(`${GH.web}/login/oauth/access_token`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_id: GH.id, client_secret: GH.geheim, code: url.searchParams.get('code'), redirect_uri: `${rp(req).origin}/api/konto/github/callback` }),
+        });
+        if (!token.access_token) return zurueck('GitHub hat die Anmeldung nicht bestätigt.');
+        const auth = { headers: { Authorization: `Bearer ${token.access_token}` } };
+        const [gh, emails] = await Promise.all([githubJson(`${GH.api}/user`, auth), githubJson(`${GH.api}/user/emails`, auth)]);
+        const bestaetigt = (Array.isArray(emails) ? emails : []).filter((e) => e.verified);
+        const email = (bestaetigt.find((e) => e.primary) || bestaetigt[0])?.email?.toLowerCase();
+        const angemeldet = benutzerIdAus(req);
+
+        const b = await aendere((liste) => {
+          const verknuepft = liste.find((x) => x.github?.id === gh.id);
+          if (angemeldet) {
+            // Eingeloggt: GitHub mit dem aktuellen Konto verknüpfen
+            const ich = liste.find((x) => x.id === angemeldet);
+            if (!ich) throw fehler(401, 'Nicht angemeldet.');
+            if (verknuepft && verknuepft.id !== ich.id) throw fehler(409, 'Dieses GitHub-Konto ist bereits mit einem anderen Konto verknüpft.');
+            ich.github = { id: gh.id, login: gh.login };
+            return ich;
+          }
+          if (verknuepft) { verknuepft.github.login = gh.login; return verknuepft; }
+          if (!email) throw fehler(400, 'Bei GitHub ist keine bestätigte E-Mail-Adresse hinterlegt.');
+          // Gleiche bestätigte E-Mail: bestehendes Konto übernimmt die Verknüpfung
+          const gleich = liste.find((x) => x.email === email);
+          if (gleich) { gleich.github = { id: gh.id, login: gh.login }; return gleich; }
+          const neu = {
+            id: crypto.randomUUID(), email, name: String(gh.name || gh.login || 'GitHub').trim().slice(0, 60),
+            geschlecht: null, bundesland: null, eintritt: null, passwort: null, passkeys: [],
+            github: { id: gh.id, login: gh.login }, erstellt: new Date().toISOString(),
+          };
+          liste.push(neu);
+          return neu;
+        });
+        const r = zurueck(null);
+        r.cookies.push(sitzungsCookie(b.id, req));
+        return r;
+      } catch (e) {
+        if (typeof e.code === 'number') return zurueck(e.message);
+        console.error('GitHub-Anmeldung:', e);
+        return zurueck('GitHub ist gerade nicht erreichbar.');
+      }
+    },
 
     async ich(req) { return { daten: oeffentlich(await aktueller(req)) }; },
 

@@ -58,6 +58,7 @@ const kontoRouten = {
   'POST /api/konto/anmelden': (req, d) => konten.anmelden(req, d),
   'POST /api/konto/abmelden': () => konten.abmelden(),
   'GET /api/konto': (req) => konten.ich(req),
+  'GET /api/konto/anbieter': () => konten.anbieter(),
   'PUT /api/konto/stammdaten': (req, d) => konten.stammdatenAendern(req, d),
   'POST /api/konto/passkey/optionen-registrieren': (req) => konten.passkeyOptionenRegistrieren(req),
   'POST /api/konto/passkey/registrieren': (req, d) => konten.passkeyRegistrieren(req, d),
@@ -95,6 +96,18 @@ const server = http.createServer(async (req, res) => {
         return res.end(JSON.stringify(antwort));
       } catch (e) {
         if (!e.code || typeof e.code !== 'number') throw e;
+        res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fehler: e.message }));
+      }
+    }
+    // GitHub-Anmeldung: Weiterleitungen statt JSON
+    if (req.method === 'GET' && (url.pathname === '/api/konto/github' || url.pathname === '/api/konto/github/callback')) {
+      try {
+        const { weiterleitung, cookies } = url.pathname.endsWith('/callback') ? await konten.githubRueckkehr(req, url) : konten.githubStart(req);
+        res.writeHead(302, { Location: weiterleitung, 'Set-Cookie': cookies, 'Cache-Control': 'no-store' });
+        return res.end();
+      } catch (e) {
+        if (typeof e.code !== 'number') throw e;
         res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end(JSON.stringify({ fehler: e.message }));
       }

@@ -61,12 +61,24 @@ export default function Konto() {
   const [meldung, setMeldung] = useState(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [form, setForm] = useState({ email: '', passwort: '', name: '', geschlecht: '', bundesland: '', eintritt: '' });
+  const [anbieter, setAnbieter] = useState({ github: false });
+  const [stamm, setStamm] = useState(null);
 
   useEffect(() => {
+    // Rückkehr von der GitHub-Anmeldung: Meldung zeigen, Parameter aus der Adresse entfernen
+    const p = new URLSearchParams(location.search);
+    if (p.get('github') === 'fehler') setMeldung({ art: 'fehler', text: p.get('grund') || 'Anmeldung mit GitHub fehlgeschlagen.' });
+    if (p.has('github')) history.replaceState(null, '', location.pathname + location.hash);
     api('/api/konto')
       .then((k) => { setKonto(k); setZustand('angemeldet'); })
       .catch((e) => setZustand(e.ohneServer ? 'ohneServer' : 'gast'));
+    api('/api/konto/anbieter').then(setAnbieter).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (konto?.stammdatenFehlen) setStamm({ name: konto.name || '', geschlecht: konto.geschlecht || '', bundesland: konto.bundesland || '', eintritt: konto.eintritt || '' });
+    else setStamm(null);
+  }, [konto]);
 
   const ausfuehren = async (fn, erfolg) => {
     setBeschaeftigt(true); setMeldung(null);
@@ -109,6 +121,8 @@ export default function Konto() {
     });
   }, 'Passkey hinterlegt. Ab jetzt geht die Anmeldung ohne Passwort.');
 
+  const stammdatenSpeichern = (e) => { e.preventDefault(); ausfuehren(() => api('/api/konto/stammdaten', stamm, 'PUT'), 'Stammdaten gespeichert. Willkommen im Präsenzregister!'); };
+
   const passkeyEntfernen = (id) => ausfuehren(() => api('/api/konto/passkey/entfernen', { id }), 'Passkey entfernt.');
 
   if (zustand === 'laden') return <section className="blatt"><div className="laden">Konto wird geladen …</div></section>;
@@ -133,9 +147,27 @@ export default function Konto() {
         <div>
           <div className="titel-traeger dunkel">{konto.name}</div>
           <div className="hinweis">{konto.email}</div>
-          <div className="stammdaten">Stammdaten § 2a · {GESCHLECHTER[konto.geschlecht]} · {BUNDESLAENDER[konto.bundesland]} · Eintritt {konto.eintritt.split('-').reverse().join('.')}</div>
+          {!konto.stammdatenFehlen && <div className="stammdaten">Stammdaten § 2a · {GESCHLECHTER[konto.geschlecht]} · {BUNDESLAENDER[konto.bundesland]} · Eintritt {konto.eintritt.split('-').reverse().join('.')}</div>}
         </div>
       </div>
+
+      {stamm && (
+        <form className="kontoform stammdaten-ergaenzen" onSubmit={stammdatenSpeichern} aria-label="Stammdaten ergänzen">
+          <h3>Stammdaten ergänzen <span className="ref">§ 2a</span></h3>
+          <p className="hinweis">Für Titel, Feiertage und Quote braucht das Register noch ein paar Angaben.</p>
+          <Stammdatenfelder werte={stamm} setze={setStamm} />
+          <button className="knopf" disabled={beschaeftigt}>Stammdaten speichern</button>
+        </form>
+      )}
+
+      {(anbieter.github || konto.github) && (
+        <>
+          <h3>GitHub</h3>
+          {konto.github
+            ? <p className="hinweis github-verknuepft">Verknüpft mit GitHub-Konto <strong>@{konto.github.login}</strong>. Anmeldung mit GitHub ist möglich.</p>
+            : <a className="knopf zweit github-knopf" href="/api/konto/github">Mit GitHub verknüpfen</a>}
+        </>
+      )}
 
       <h3>Passkeys</h3>
       <p className="hinweis">Mit einem Passkey meldest du dich per Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel an – ganz ohne Passwort.</p>
@@ -162,6 +194,16 @@ export default function Konto() {
         <button className={modus === 'registrieren' ? 'aktiv' : ''} onClick={() => { setModus('registrieren'); setMeldung(null); }}>Registrieren</button>
       </div>
       {meldung && <p className={`meldung ${meldung.art}`}>{meldung.text}</p>}
+
+      {anbieter.github && (
+        <>
+          <a className="knopf github-knopf" href="/api/konto/github">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            Mit GitHub {modus === 'anmelden' ? 'anmelden' : 'registrieren'}
+          </a>
+          <div className="trenner"><span>oder</span></div>
+        </>
+      )}
 
       {modus === 'anmelden' ? (
         <>

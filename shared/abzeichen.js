@@ -22,8 +22,7 @@ export function abzeichenSvg(profil) {
   <g transform="translate(70 92)">
     <circle r="50" fill="#0e1630" stroke="url(#g)" stroke-width="3"/>
     <circle r="43" fill="none" stroke="url(#g)" stroke-width=".8" stroke-dasharray="2 3"/>
-    <text y="14" font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" font-size="44" font-weight="700" fill="url(#g)" text-anchor="middle">5</text>
-    <g fill="url(#g)">${[0, 1, 2, 3, 4].map((i) => `<rect x="${-19 + i * 8}" y="22" width="6" height="6" rx="1.5"/>`).join('')}</g>
+    <g fill="url(#g)">${[[-14, -9], [14, -9], [0, 5], [-14, 19], [14, 19]].map(([x, y]) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="2.8"/>`).join('')}</g>
     <path d="M0 -38 l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="url(#g)"/>
   </g>
   <text x="150" y="40" font-family="Arial, sans-serif" font-size="11" letter-spacing="2" fill="#F3D27A">PRÄSENZREGISTER · ${esc(profil.titel.toUpperCase())}</text>

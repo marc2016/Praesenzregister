@@ -30,7 +30,7 @@ npm test -- --project=desktop konto   # Auswahl
 ```
 
 Passkeys werden über einen virtuellen WebAuthn-Authenticator (Chromium) getestet.
-Der Datenordner des Servers lässt sich allgemein mit `DATA_DIR` festlegen.
+Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-attrappe.js`).
 
 ## Aufbau
 
@@ -93,6 +93,19 @@ Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 | `RP_ID` | Domain für Passkeys, z. B. `praesenzregister.example.de` |
 | `ORIGIN` | Vollständiger Ursprung, z. B. `https://praesenzregister.example.de` |
 | `COOKIE_SECURE=1` | Cookie nur über HTTPS senden |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Anmeldung mit GitHub (siehe unten); ohne diese Werte erscheint kein GitHub-Knopf |
+| `DATA_DIR` | Datenordner (Standard `data/`) |
+
+### Anmeldung mit GitHub
+
+1. Auf GitHub unter *Settings → Developer settings → OAuth Apps → New OAuth App* eine App anlegen.
+2. *Homepage URL*: `https://euer-server`, *Authorization callback URL*: `https://euer-server/api/konto/github/callback`.
+3. Client-ID und ein neu erzeugtes Client-Secret als `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` setzen,
+   z. B. `docker run … -e GITHUB_CLIENT_ID=… -e GITHUB_CLIENT_SECRET=…`.
+
+Neue Spieler legen so ohne Passwort ein Konto an und ergänzen danach Geschlecht, Bundesland und Eintritt.
+Gibt es schon ein Konto mit derselben bestätigten E-Mail-Adresse, wird es mit GitHub verknüpft;
+angemeldete Spieler können GitHub im Konto auch selbst verknüpfen.
 
 Passkeys funktionieren nur über HTTPS (oder `localhost`). Hinter einem Reverse Proxy bitte
 `X-Forwarded-Proto` und `X-Forwarded-Host` setzen oder `RP_ID`/`ORIGIN` angeben.

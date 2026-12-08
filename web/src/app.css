@@ -216,6 +216,10 @@ body { background: var(--papier); }
 .passkey-knopf { width: 100%; padding: 12px; font-size: 15px; background: linear-gradient(135deg, #1b2a52, #14213d); border: 1px solid var(--gold); }
 .trenner { display: flex; align-items: center; gap: 10px; color: var(--grau); font-size: 13px; margin: 16px 0; }
 .trenner::before, .trenner::after { content: ''; flex: 1; border-top: 1px solid var(--linie); }
+.github-knopf { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; box-sizing: border-box; }
+.kontoform .github-knopf, .schmal > .github-knopf { width: 100%; padding: 12px; font-size: 15px; background: #24292f; color: #fff; }
+.knopf.zweit.github-knopf { display: inline-flex; width: auto; }
+.stammdaten-ergaenzen { margin: 20px 0; padding: 16px; border: 1px solid var(--gold); border-radius: 8px; }
 .meldung { padding: 10px 12px; border-radius: 6px; font-size: 14px; }
 .meldung.ok { background: #e7f4ee; color: #1f6f5c; border: 1px solid #b9dccd; }
 .meldung.fehler { background: #fbeceb; color: #a4302a; border: 1px solid #efc4c0; }
