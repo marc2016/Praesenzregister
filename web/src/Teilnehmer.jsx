@@ -47,13 +47,14 @@ function Titel({ t }) {
 }
 
 // Details der gewählten Woche, im Stil der Wochenakte der Jahresübersicht
-function Wochenakte({ t, w, onSchliessen, onBestaetigen }) {
+function Wochenakte({ t, w, onSchliessen, onBestaetigen, onTagBestaetigen }) {
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState('');
-  const bestaetige = async () => {
+  const ausfuehren = async (fn) => {
     setLaeuft(true); setMeldung('');
-    try { await onBestaetigen(t, w); } catch (e) { setMeldung(e.message); } finally { setLaeuft(false); }
+    try { await fn(); } catch (e) { setMeldung(e.message); } finally { setLaeuft(false); }
   };
+  const bestaetige = () => ausfuehren(() => onBestaetigen(t, w));
   return (
     <div className={`wochenakte tn-akte ${w.status}`} role="region" aria-label={`Woche ${w.kw} von ${t.name}`}>
       <div className="akte-kopf">
@@ -62,7 +63,20 @@ function Wochenakte({ t, w, onSchliessen, onBestaetigen }) {
         <button className="schliessen" onClick={onSchliessen} aria-label="Schließen"><Icon name="close" /></button>
       </div>
       <div className="akte-tage">
-        {w.tagesstatus.map((s, d) => <div key={d} className={`akte-tag tag-${s}`}><b>{TAGE[d]}</b>{TAG_TEXT[s]}</div>)}
+        {w.tagesstatus.map((s, d) => {
+          const von = w.tagesbestaetigt?.[d];
+          const bestaetigbar = !t.ich && onTagBestaetigen && !von && (s === 'buero' || s === 'entsendung');
+          return (
+            <div key={d} className={`akte-tag tag-${s}`}>
+              <b>{TAGE[d]}</b>{TAG_TEXT[s]}
+              {von && <span className="tag-bestaetigt" title={`Bestätigt von ${von} (§ 14b)`}><Icon name="check" /> {von}</span>}
+              {bestaetigbar && (
+                <button className="knopf zweit tag-knopf" disabled={laeuft} onClick={() => ausfuehren(() => onTagBestaetigen(t, w.tage[d]))}
+                  aria-label={`${t.name} ${TAGE[d]} ${datum(w.tage[d])} bestätigen`}>Bestätigen</button>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div className="akte-urteil">
         {w.status === 'perfekt' && <>Perfekte Woche · Klasse {w.klasse} · {w.wp} WP</>}
@@ -85,7 +99,7 @@ function Wochenakte({ t, w, onSchliessen, onBestaetigen }) {
   );
 }
 
-function Grid({ daten, wahl, setWahl, onBestaetigen }) {
+function Grid({ daten, wahl, setWahl, onBestaetigen, onTagBestaetigen }) {
   const wochen = daten.teilnehmer[0].wochen;
   const gewaehlt = wahl && daten.teilnehmer.find((t) => t.id === wahl.id);
   return (
@@ -118,12 +132,12 @@ function Grid({ daten, wahl, setWahl, onBestaetigen }) {
           </div>
         ))}
       </div>
-      {gewaehlt && <Wochenakte t={gewaehlt} w={gewaehlt.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} />}
+      {gewaehlt && <Wochenakte t={gewaehlt} w={gewaehlt.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} onTagBestaetigen={onTagBestaetigen} />}
     </div>
   );
 }
 
-function Karten({ daten, wahl, setWahl, onBestaetigen }) {
+function Karten({ daten, wahl, setWahl, onBestaetigen, onTagBestaetigen }) {
   return (
     <ol className="tn-karten" aria-label={`Teilnehmer ${daten.jahr}`}>
       {daten.teilnehmer.map((t, rang) => (
@@ -148,7 +162,7 @@ function Karten({ daten, wahl, setWahl, onBestaetigen }) {
               </React.Fragment>
             ))}
           </div>
-          {wahl?.id === t.id && <Wochenakte t={t} w={t.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} />}
+          {wahl?.id === t.id && <Wochenakte t={t} w={t.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} onTagBestaetigen={onTagBestaetigen} />}
         </li>
       ))}
     </ol>
@@ -163,10 +177,10 @@ export default function Teilnehmer({ konto, zuKonto }) {
   const [wahl, setWahl] = useState(null); // { id, kw }
 
   // § 14a: Perfekte Woche eines anderen Mitglieds beglaubigen, danach Übersicht neu laden (Auswahl bleibt)
-  const bestaetige = async (t, w) => {
-    await api('/api/logbuch/bestaetigen', { benutzer: t.id, montag: w.montag });
-    setDaten(await api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`));
-  };
+  const neuLaden = async () => setDaten(await api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`));
+  const bestaetige = async (t, w) => { await api('/api/logbuch/bestaetigen', { benutzer: t.id, montag: w.montag }); await neuLaden(); };
+  // § 14b: einzelnen Tag bestätigen
+  const bestaetigeTag = async (t, datum) => { await api('/api/logbuch/tag-bestaetigen', { benutzer: t.id, datum }); await neuLaden(); };
 
   useEffect(() => {
     if (!konto) return;
@@ -210,7 +224,7 @@ export default function Teilnehmer({ konto, zuKonto }) {
             <span className="leg"><i className="tn-leg-aktuell" />Aktuelle Woche</span>
           </div>
           {daten.teilnehmer.length > 0
-            ? <><Grid daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} /><Karten daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} /></>
+            ? <><Grid daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} onTagBestaetigen={bestaetigeTag} /><Karten daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} onTagBestaetigen={bestaetigeTag} /></>
             : <p className="hinweis">Noch keine Teilnehmer in diesem Jahr.</p>}
           {daten.unvollstaendig.length > 0 && (
             <div className="tn-unvollstaendig" role="region" aria-label="Stammdaten fehlen">

@@ -4,6 +4,7 @@
 //   { tage: [{ benutzerId, datum, art, erstellt }],
 //     ankuendigungen: [{ benutzerId, montag, erstellt }],
 //     beglaubigungen: [{ benutzerId, montag, von, erstellt }],
+//     tagesbestaetigungen: [{ benutzerId, datum, von, erstellt }],   (§ 14b, einzelne Tage)
 //     adminProtokoll: [{ admin, benutzerId, datum, art, vorher, zeit }] }
 // Trägt ein Admin einen Tag ein, steht seine Konto-ID im Tag als eingetragenVon.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
@@ -33,7 +34,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
   async function lade() {
     const d = existsSync(DATEI) ? JSON.parse(await readFile(DATEI, 'utf8')) : {};
     const o = Array.isArray(d) ? {} : d; // alte, leere Vorlage
-    return { tage: o.tage || [], ankuendigungen: o.ankuendigungen || [], beglaubigungen: o.beglaubigungen || [], adminProtokoll: o.adminProtokoll || [] };
+    return { tage: o.tage || [], ankuendigungen: o.ankuendigungen || [], beglaubigungen: o.beglaubigungen || [], tagesbestaetigungen: o.tagesbestaetigungen || [], adminProtokoll: o.adminProtokoll || [] };
   }
   let kette = Promise.resolve();
   function aendere(fn) {
@@ -57,7 +58,14 @@ export function erstelleLogbuch(datenOrdner, konten) {
     const angekuendigt = new Set(daten.ankuendigungen.filter((a) => a.benutzerId === b.id).map((a) => a.montag));
     const beglaubigt = Object.fromEntries(daten.beglaubigungen.filter((x) => x.benutzerId === b.id).map((x) => [x.montag, namen[x.von] ?? 'Kollege']));
     const gegeben = daten.beglaubigungen.filter((x) => x.von === b.id).map((x) => x.montag);
-    return { tage, angekuendigt, beglaubigt, gegeben, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+    // § 14b: einzeln bestätigte Tage; sind alle fünf Tage einer Woche bestätigt, gilt sie als beglaubigt
+    const tagBestaetigt = Object.fromEntries(daten.tagesbestaetigungen.filter((x) => x.benutzerId === b.id).map((x) => [x.datum, namen[x.von] ?? 'Kollege']));
+    const proWoche = {};
+    for (const [datum, name] of Object.entries(tagBestaetigt)) (proWoche[montagVon(datum)] ??= []).push([datum, name]);
+    for (const [montag, liste] of Object.entries(proWoche)) {
+      if (liste.length === 5 && !beglaubigt[montag]) beglaubigt[montag] = [...new Set(liste.sort().map(([, n]) => n))].join(', ');
+    }
+    return { tage, angekuendigt, beglaubigt, gegeben, tagBestaetigt, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
   }
 
   // Alles Verdiente (Erfolge und Errungenschaften) – vorher/nachher verglichen ergibt den „Neu verdient“-Moment
@@ -118,6 +126,14 @@ export function erstelleLogbuch(datenOrdner, konten) {
     }
     zuBeglaubigen.sort((x, y) => y.montag.localeCompare(x.montag) || x.name.localeCompare(y.name));
 
+    // § 14b: Wer ist heute im Büro oder auf Entsendung? Zum schnellen Bestätigen des Tages
+    const heuteImBuero = alle.filter((k) => k.id !== b.id).flatMap((k) => {
+      const art = daten.tage.find((t) => t.benutzerId === k.id && t.datum === h)?.art;
+      if (!art) return [];
+      const best = daten.tagesbestaetigungen.find((x) => x.benutzerId === k.id && x.datum === h);
+      return [{ benutzer: kurzId(k.id), name: k.name, datum: h, art, bestaetigtVon: best ? namen[best.von] ?? 'Kollege' : null, vonMir: best?.von === b.id }];
+    }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+
     return {
       angemeldet: true, stammdatenFehlen: false, heute: h, nachtragenAb: ab, nachtragenTage: NACHTRAGEN_TAGE,
       heuteInfo: {
@@ -127,6 +143,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       // Wer hat diese Woche angekündigt (§ 15)?
       ankuendigungenDieseWoche: daten.ankuendigungen.filter((a) => a.montag === diesenMontag && namen[a.benutzerId]).map((a) => ({ name: namen[a.benutzerId], ich: a.benutzerId === b.id })),
       zuBeglaubigen,
+      heuteImBuero,
       wochen, statistik: statistikAus(ctx),
       errungenschaften: bewerteErrungenschaften(ctx),
     };
@@ -141,6 +158,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
     if (art) daten.tage.push({ benutzerId: b.id, datum, art, erstellt: new Date().toISOString(), ...(eingetragenVon ? { eingetragenVon } : {}) });
     const montag = montagVon(datum);
     daten.beglaubigungen = daten.beglaubigungen.filter((x) => !(x.benutzerId === b.id && x.montag === montag));
+    daten.tagesbestaetigungen = daten.tagesbestaetigungen.filter((x) => !(x.benutzerId === b.id && x.datum === datum));
     return vorher;
   }
 
@@ -248,12 +266,37 @@ export function erstelleLogbuch(datenOrdner, konten) {
       const daten = await aendere((daten) => {
         if (!fehlenStammdaten(ich)) vorher = auszeichnungen(kontext(ich, daten));
         if (wocheAb(kontext(ziel, daten), montag).status !== 'perfekt') throw fehler(400, 'Nur Perfekte Wochen können beglaubigt werden.');
-        if (daten.beglaubigungen.some((x) => x.benutzerId === ziel.id && x.montag === montag)) throw fehler(409, 'Diese Woche ist bereits beglaubigt – eine Bestätigung genügt (§ 14a).');
+        if (wocheAb(kontext(ziel, daten), montag).bestaetigtVon) throw fehler(409, 'Diese Woche ist bereits beglaubigt – eine Bestätigung genügt (§ 14a).');
         daten.beglaubigungen.push({ benutzerId: ziel.id, montag, von: ich.id, erstellt: new Date().toISOString() });
         return daten;
       });
       if (fehlenStammdaten(ich)) return { daten: await zustand(ich, daten) };
       return { daten: { ...await zustand(ich, daten), neu: neuVerdient(vorher, auszeichnungen(kontext(ich, daten))) } };
+    },
+
+    // § 14b: { benutzer: Kurz-ID, datum, an? } – einzelnen Büro- oder Entsendungstag eines anderen Mitglieds bestätigen;
+    // an: false nimmt die eigene Bestätigung zurück
+    async tagBestaetigen(req, d) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const datum = d.datum;
+      if (!gueltigesDatum(datum)) throw fehler(400, 'Ungültiges Datum.');
+      if (datum > heute()) throw fehler(400, 'Künftige Tage können noch nicht bestätigt werden.');
+      const ziel = (await spieler()).find((x) => kurzId(x.id) === d.benutzer);
+      if (!ziel) throw fehler(404, 'Mitglied nicht gefunden.');
+      if (ziel.id === ich.id) throw fehler(400, 'Selbstbestätigung ist ausgeschlossen (§ 14b).');
+      const daten = await aendere((daten) => {
+        const vorhanden = daten.tagesbestaetigungen.find((x) => x.benutzerId === ziel.id && x.datum === datum);
+        if (d.an === false) {
+          if (vorhanden?.von !== ich.id) throw fehler(400, 'Nur die eigene Bestätigung kann zurückgenommen werden.');
+          daten.tagesbestaetigungen = daten.tagesbestaetigungen.filter((x) => x !== vorhanden);
+          return daten;
+        }
+        if (!daten.tage.some((t) => t.benutzerId === ziel.id && t.datum === datum)) throw fehler(400, 'Bestätigt werden nur eingetragene Büro- und Entsendungstage.');
+        if (vorhanden) throw fehler(409, 'Dieser Tag ist bereits bestätigt – eine Bestätigung genügt (§ 14b).');
+        daten.tagesbestaetigungen.push({ benutzerId: ziel.id, datum, von: ich.id, erstellt: new Date().toISOString() });
+        return daten;
+      });
+      return { daten: await zustand(ich, daten) };
     },
 
     // Verwaltung: Wochen eines beliebigen Mitglieds lesen. ?benutzer=<Konto-ID>&montag=YYYY-MM-DD&wochen=1
@@ -344,6 +387,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
           wochen: wochen.map((w) => ({
             kw: w.kw, monat: w.monat, montag: w.tage[0], tage: w.tage, tagesstatus: w.tagesstatus,
             status: w.status, klasse: w.klasse, wp: w.wp, angekuendigt: ctx.angekuendigt.has(w.tage[0]), beglaubigt: w.bestaetigtVon,
+            tagesbestaetigt: w.tage.map((d) => ctx.tagBestaetigt[d] ?? null),
           })),
         });
       }

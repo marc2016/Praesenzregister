@@ -117,12 +117,15 @@ async function pruefeAlleReiter(page) {
   await expect(page.locator('.wochenakte')).toBeVisible();
   await pruefeKeinSeitlichesScrollen(page, 'Wochenakte');
   await page.goto('/#erfolge');
-  await page.locator('.errungenschaft').first().click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  // Unter Last baut sich die Seite noch auf, wenn der erste Klick kommt: bis der Dialog da ist erneut klicken
+  const oeffne = (ziel) => expect(async () => {
+    await ziel.click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await oeffne(page.locator('.errungenschaft').first());
   await pruefeKeinSeitlichesScrollen(page, 'Urkunde einer Errungenschaft');
   await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
-  await page.locator('.erfolg').first().click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await oeffne(page.locator('.erfolg').first());
   await pruefeKeinSeitlichesScrollen(page, 'Urkunde eines Erfolgs');
 }
 

@@ -11,7 +11,8 @@ export const ARTEN = ['buero', 'entsendung'];
 export const plusTage = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 export const wochentag = (iso) => (new Date(Date.parse(iso)).getUTCDay() + 6) % 7; // 0 = Montag … 6 = Sonntag
 export const montagVon = (iso) => plusTage(iso, -wochentag(iso));
-export const gueltigesDatum = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && new Date(Date.parse(s)).toISOString().slice(0, 10) === s;
+// Unmögliche Daten wie 2026-13-01 ergeben NaN und damit false (statt einer Ausnahme)
+export const gueltigesDatum = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(s)) && new Date(Date.parse(s)).toISOString().slice(0, 10) === s;
 
 export function kalenderwoche(montag) {
   const donnerstag = plusTage(montag, 3);
@@ -41,7 +42,7 @@ export function wocheAb(ctx, montag, aenderbar = () => false) {
   const status = daten.map((d) => tagesstatus(ctx, d));
   return {
     ...kalenderwoche(montag), montag,
-    tage: daten.map((datum, i) => ({ datum, status: status[i], feiertag: feiertagVon(ctx, datum), aenderbar: aenderbar(datum) })),
+    tage: daten.map((datum, i) => ({ datum, status: status[i], feiertag: feiertagVon(ctx, datum), aenderbar: aenderbar(datum), bestaetigtVon: ctx.tagBestaetigt?.[datum] ?? null })),
     ...bewerteKalenderwoche(status),
     angekuendigt: Boolean(ctx.angekuendigt?.has(montag)),
     bestaetigtVon: ctx.beglaubigt?.[montag] ?? null,

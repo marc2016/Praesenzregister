@@ -45,6 +45,7 @@ export default function Logbuch({ zuKonto }) {
   const trageEin = (datum, art) => sende('/api/logbuch', { datum, art });
   const kuendigeAn = (an) => sende('/api/logbuch/ankuendigen', { an });
   const bestaetige = (b) => sende('/api/logbuch/bestaetigen', { benutzer: b.benutzer, montag: b.montag });
+  const bestaetigeTag = (k, an = true) => sende('/api/logbuch/tag-bestaetigen', { benutzer: k.benutzer, datum: k.datum, an });
 
   const kopf = (
     <h2>Logbuch <span className="ref">§ 14</span></h2>
@@ -142,6 +143,7 @@ export default function Logbuch({ zuKonto }) {
                 <option value="entsendung">Entsendung</option>
               </select>
             ) : <span>{t.feiertag || STATUS[t.status]}</span>}
+            {t.bestaetigtVon && <span className="tag-bestaetigt" title={`Bestätigt von ${t.bestaetigtVon} (§ 14b)`}><Icon name="check" /> {t.bestaetigtVon}</span>}
           </div>
         ))}
       </div>
@@ -153,6 +155,24 @@ export default function Logbuch({ zuKonto }) {
         </p>
       )}
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
+
+      <h3>Heute im Büro <span className="ref">§ 14b</span></h3>
+      <p className="hinweis">Wen hast du heute gesehen? Ein Tipp bestätigt den Tag. Sind alle fünf Tage einer Perfekten Woche bestätigt, ist die Woche beglaubigt.</p>
+      {z.heuteImBuero?.length
+        ? (
+          <ul className="heute-liste">
+            {z.heuteImBuero.map((k) => (
+              <li key={k.benutzer}>
+                <Icon name={k.art === 'buero' ? 'office-building' : 'bag-suitcase'} />
+                <div><strong>{k.name}</strong><div className="hinweis">{k.art === 'buero' ? 'Im Büro' : 'Auf Entsendung'}{k.bestaetigtVon ? ` · bestätigt von ${k.vonMir ? 'dir' : k.bestaetigtVon}` : ''}</div></div>
+                {!k.bestaetigtVon && <button className="knopf" onClick={() => bestaetigeTag(k)} disabled={beschaeftigt} aria-label={`${k.name} heute bestätigen`}>Bestätigen</button>}
+                {k.vonMir && <button className="knopf zweit" onClick={() => bestaetigeTag(k, false)} disabled={beschaeftigt} aria-label={`Bestätigung für ${k.name} zurücknehmen`}>Zurücknehmen</button>}
+                {k.bestaetigtVon && !k.vonMir && <span className="siegel"><Icon name="check" /></span>}
+              </li>
+            ))}
+          </ul>
+        )
+        : <p className="hinweis">Heute hat noch niemand sonst eingecheckt.</p>}
 
       <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
       <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll. Beglaubigen geht jederzeit rückwirkend.</p>

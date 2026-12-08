@@ -69,7 +69,7 @@ try {
       if (montag < k.eintritt) continue;
       const aktuell = montag === '2026-12-07';
       const voll = !aktuell && zufall() < k.quote;
-      const tage = [0, 1, 2, 3, 4].filter((t) => (aktuell ? t < 2 : voll || zufall() < 0.45));
+      const tage = [0, 1, 2, 3, 4].filter((t) => (aktuell ? t < (k.email === 'anna@beispiel.de' ? 2 : 3) : voll || zufall() < 0.45)); // Anna hat heute noch nicht eingecheckt
       for (const t of tage) {
         const art = zufall() < 0.06 ? 'entsendung' : 'buero';
         await admin.ctx.request.post('/api/admin/tag', { data: { benutzer: k.id, datum: plusTage(montag, t), art } }); // Feiertage lehnt der Server ab
@@ -86,6 +86,11 @@ try {
       const zeuge = andere[Math.floor(zufall() * andere.length)];
       await zeuge.ctx.request.post('/api/logbuch/bestaetigen', { data: { benutzer: kurz(k), montag } });
     }
+  }
+  // § 14b: ein paar Tage dieser Woche sind schon bestätigt
+  const nach = (name) => konten.find((k) => k.name.startsWith(name));
+  for (const [zeuge, wer, datum] of [['Leonie', 'Jonas', HEUTE], ['Jonas', 'Anna', '2026-12-07'], ['Kim', 'Anna', '2026-12-08']]) {
+    await nach(zeuge).ctx.request.post('/api/logbuch/tag-bestaetigen', { data: { benutzer: kurz(nach(wer)), datum } });
   }
   for (const k of konten) await k.ctx.close();
 
@@ -110,6 +115,9 @@ try {
 
   const desktop = await seite({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
   await foto(desktop.page, 'logbuch', 'logbuch');
+  await foto(desktop.page, 'logbuch', 'logbuch-heute', (p) => p.getByRole('heading', { name: /Heute im Büro/ }).evaluate((h) => {
+    window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - document.querySelector('.kopf').offsetHeight - 24);
+  }));
   await foto(desktop.page, 'uebersicht', 'jahresuebersicht');
   // Erfolge: ab „Zuletzt verdient“ (Plaketten), knapp unter dem festen Kopf
   await foto(desktop.page, 'erfolge', 'erfolge', (p) => p.getByRole('heading', { name: 'Zuletzt verdient' }).evaluate((h) => {

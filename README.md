@@ -43,7 +43,7 @@ Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
 | **Logbuch** | Morgens ein Tipp auf „Im Büro einchecken“ oder „Auf Entsendung“. Nicht erfasste Tage gelten als Homeoffice, Feiertage je Bundesland rechnet die App selbst aus. |
 | **Jahresübersicht** | Jede Woche des Jahres auf einen Blick: Klasse A, Klasse B, Feiertage, Siegel. Auch für die Kalender der Kolleginnen und Kollegen – und als Animation („Jahr abspielen“). |
 | **Teilnehmer** | Alle Mitglieder in einem Raster, sortiert nach Quote (§ 11), mit Serien, Wertpunkten und Siegeln. |
-| **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a). |
+| **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche oder einzelne Tage – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a, § 14b). |
 | **Erfolge & Plaketten** | 50 Erfolge, Mini-Erfolge mit Zähler, Monats-Challenges und limitierte Auszeichnungen als echte Plaketten in Bronze, Silber, Gold und Platin. |
 | **Abzeichen** | Dein Stand als SVG unter einer Kurz-URL – zum Einbetten in Wiki, Intranet oder Signatur. |
 | **Satzung** | 18 Paragraphen von „Perfekte Woche“ bis „Inkrafttreten“, dazu Wertigkeitstafel und Quotenrechner. |
@@ -144,6 +144,8 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
 - `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
+- `POST /api/logbuch/tag-bestaetigen` – `{ benutzer: "<Kurz-ID>", datum: "2026-12-09", an?: false }` einzelnen Büro- oder Entsendungstag
+  eines Kollegen bestätigen (§ 14b), auch rückwirkend; `an: false` nimmt die eigene Bestätigung zurück
 - `GET /api/profile` – echte Mitglieder aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
 - `GET /api/konto` – eigenes Konto, mit `admin: true | false` (siehe *Verwaltung (Admin)*)
 - `/api/admin/…` – Verwaltung, nur für Admins (siehe unten)
@@ -167,6 +169,12 @@ Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, g
 **Beglaubigung (§ 14a):** Unter *Zu beglaubigen* stehen alle noch unbeglaubigten Perfekten Wochen der Kollegen – rückwirkend ohne Frist bis zum Eintritt.
 Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
 Woche, verfällt das Siegel. Bestätigen geht auch im Reiter *Teilnehmer*: Woche antippen → *Bestätigen*. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
+
+**Tagesbestätigung (§ 14b):** Unter *Heute im Büro* stehen alle Kollegen, die heute eingecheckt haben – ein Tipp
+bestätigt den Tag (und lässt sich zurücknehmen). Ältere Tage bestätigt man im Reiter *Teilnehmer*: Woche antippen,
+in der Wochenakte beim Tag auf *Bestätigen*. Eine Bestätigung je Tag genügt, eigene Tage sind ausgeschlossen, und
+ändert sich der Eintrag, verfällt die Bestätigung. Sind alle fünf Tage einer Perfekten Woche bestätigt, gilt die Woche
+als beglaubigt (§ 14a) – auch wenn die Tage von verschiedenen Kollegen bestätigt wurden.
 
 **Anmeldung nötig:** Ohne Anmeldung zeigt die App nur die Anmeldeseite. Es gibt keine Beispielmitglieder,
 alles kommt aus echten Konten und dem Logbuch.
