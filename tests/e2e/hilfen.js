@@ -36,3 +36,17 @@ export const stammdaten = (ueber = {}) => ({
 export async function oeffneReiter(page, name) {
   await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name, exact: true }).click();
 }
+
+export const KW49 = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'];
+
+// Neues Konto im Browser-Kontext der Seite (Cookie landet in page.request und page)
+export async function neuesKonto(page, ueber = {}) {
+  const d = stammdaten({ name: `Spieler ${crypto.randomUUID().slice(0, 6)}`, ...ueber });
+  const r = await page.request.post('/api/konto/registrieren', { data: d });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return { ...d, ...(await r.json()) };
+}
+
+export async function perfekteWoche(page, tage = KW49, art = 'buero') {
+  for (const datum of tage) expect((await page.request.post('/api/logbuch', { data: { datum, art } })).ok()).toBeTruthy();
+}

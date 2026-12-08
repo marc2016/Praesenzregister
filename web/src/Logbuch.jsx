@@ -32,10 +32,13 @@ export default function Logbuch({ zuKonto }) {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
   }, []);
 
-  const trageEin = async (datum, art) => {
+  const sende = async (pfad, daten) => {
     setBeschaeftigt(true); setFehler(null);
-    try { setZ(await api('/api/logbuch', { datum, art })); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
+    try { setZ(await api(pfad, daten)); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
   };
+  const trageEin = (datum, art) => sende('/api/logbuch', { datum, art });
+  const kuendigeAn = (an) => sende('/api/logbuch/ankuendigen', { an });
+  const bestaetige = (b) => sende('/api/logbuch/bestaetigen', { benutzer: b.benutzer, montag: b.montag });
 
   const kopf = (
     <h2>Logbuch <span className="ref">§ 14</span></h2>
@@ -89,7 +92,23 @@ export default function Logbuch({ zuKonto }) {
                   <button className="knopf zweit gross" onClick={() => trageEin(h.datum, 'entsendung')} disabled={beschaeftigt}>🧳 Auf Entsendung</button>
                 </div>
               )}
+        {h.angekuendigt ? (
+          <div className="ankuendigung an">
+            <span aria-hidden="true">📣</span>
+            <div><strong>Perfekte Woche angekündigt</strong><div className="hinweis">Jetzt gilt’s. Wer ankündigt und scheitert, trägt den Spott mit Würde (§ 15).</div></div>
+            {h.ankuendigen.moeglich && <button className="knopf zweit" onClick={() => kuendigeAn(false)} disabled={beschaeftigt}>Zurückziehen</button>}
+          </div>
+        ) : h.ankuendigen.moeglich && (
+          <div className="ankuendigung">
+            <button className="knopf zweit" onClick={() => kuendigeAn(true)} disabled={beschaeftigt}>📣 Perfekte Woche ankündigen</button>
+            <span className="hinweis">Freiwillig und nur am Montag (§ 15).</span>
+          </div>
+        )}
       </div>
+
+      {z.ankuendigungenDieseWoche.length > 0 && (
+        <p className="hinweis angekuendigt-liste">📣 Diese Woche angekündigt: {z.ankuendigungenDieseWoche.map((a) => (a.ich ? `${a.name} (du)` : a.name)).join(', ')}</p>
+      )}
 
       <div className="kennzahlen">
         <div><span>{s.gesamt}</span>Perfekte Wochen</div>
@@ -119,10 +138,29 @@ export default function Logbuch({ zuKonto }) {
         ))}
       </div>
       <Urteil w={w} />
+      {(w.angekuendigt || w.bestaetigtVon) && (
+        <p className="wochen-marken">
+          {w.angekuendigt && <span className="wochen-marke">📣 Angekündigt</span>}
+          {w.bestaetigtVon && <span className="wochen-marke beglaubigt-marke">✓ Beglaubigt von {w.bestaetigtVon}</span>}
+        </p>
+      )}
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
 
       <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
-      <p className="hinweis">Demnächst: Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel.</p>
+      <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll.</p>
+      {z.zuBeglaubigen.length === 0
+        ? <p className="hinweis">Gerade gibt es nichts zu beglaubigen.</p>
+        : (
+          <ul className="beglaubigen-liste">
+            {z.zuBeglaubigen.map((b) => (
+              <li key={`${b.benutzer}-${b.montag}`}>
+                <span className="siegel gross" aria-hidden="true">✓</span>
+                <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dm(b.montag)} · {b.buerotage} Bürotage · Klasse {b.klasse} · {b.wp} WP</div></div>
+                <button className="knopf" onClick={() => bestaetige(b)} disabled={beschaeftigt} aria-label={`${b.name} KW ${b.kw} bestätigen`}>Bestätigen</button>
+              </li>
+            ))}
+          </ul>
+        )}
     </section>
   );
 }

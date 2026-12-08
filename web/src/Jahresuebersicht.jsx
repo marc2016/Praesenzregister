@@ -178,7 +178,7 @@ export default function Jahresuebersicht() {
           <div className="akte-urteil">
             {auswahl.status === 'perfekt' && <>Perfekte Woche · Klasse {auswahl.klasse} · {auswahl.wp} WP</>}
             {auswahl.status === 'perfekt' && (auswahl.bestaetigtVon
-              ? <div className="beglaubigt"><span className="siegel">✓</span>Beglaubigt durch {personen.find((p) => p.id === auswahl.bestaetigtVon)?.name ?? 'Kollegen'} · § 14a</div>
+              ? <div className="beglaubigt"><span className="siegel">✓</span>Beglaubigt durch {personen.find((p) => p.id === auswahl.bestaetigtVon)?.name ?? auswahl.bestaetigtVon} · § 14a</div>
               : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll</div>)}
             {auswahl.status === 'neutral' && <>Feiertagswoche – annulliert nach § 6, Serie pausiert (§ 13a)</>}
             {auswahl.status === 'verfehlt' && <>Keine Perfekte Woche – nicht erfasste Tage gelten als Homeoffice und beenden die Serie</>}

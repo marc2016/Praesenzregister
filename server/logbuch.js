@@ -1,10 +1,20 @@
-// Logbuch (§ 14): Einchecken für Büro- und Entsendungstage, Nachtragen, Kalender aus echten Einträgen.
-// Speicherung in data/logbuch.json: { tage: [{ benutzerId, datum, art, erstellt }] }
+// Logbuch (§ 14): Einchecken für Büro- und Entsendungstage, Nachtragen, Ankündigung (§ 15),
+// Beglaubigung (§ 14a), Kalender und Profile aus echten Einträgen.
+// Speicherung in data/logbuch.json:
+//   { tage: [{ benutzerId, datum, art, erstellt }],
+//     ankuendigungen: [{ benutzerId, montag, erstellt }],
+//     beglaubigungen: [{ benutzerId, montag, von, erstellt }] }
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { ARTEN, plusTage, wochentag, montagVon, gueltigesDatum, tagesstatus, wocheAb, kalenderJahr, statistikAus } from '../shared/logbuch.js';
+import { ARTEN, plusTage, wochentag, montagVon, gueltigesDatum, tagesstatus, wocheAb, kalenderJahr, statistikAus, profilAus } from '../shared/logbuch.js';
 import { feiertage } from '../shared/feiertage.js';
+import { erfolge } from '../shared/erfolge.js';
+import { vergebeTitel } from '../shared/profil.js';
+
+// Kurz-ID für Abzeichen-URLs und Beglaubigungen: ersten 8 Zeichen der Konto-ID
+export const kurzId = (id) => id.slice(0, 8);
+const BEGLAUBIGEN_WOCHEN = 4; // so viele Wochen zurück können Kollegen bestätigen
 
 export function erstelleLogbuch(datenOrdner, konten) {
   const DATEI = path.join(datenOrdner, 'logbuch.json');
@@ -17,9 +27,9 @@ export function erstelleLogbuch(datenOrdner, konten) {
   const fehler = (code, text) => Object.assign(new Error(text), { code });
 
   async function lade() {
-    if (!existsSync(DATEI)) return { tage: [] };
-    const d = JSON.parse(await readFile(DATEI, 'utf8'));
-    return Array.isArray(d) ? { tage: [] } : d; // alte, leere Vorlage
+    const d = existsSync(DATEI) ? JSON.parse(await readFile(DATEI, 'utf8')) : {};
+    const o = Array.isArray(d) ? {} : d; // alte, leere Vorlage
+    return { tage: o.tage || [], ankuendigungen: o.ankuendigungen || [], beglaubigungen: o.beglaubigungen || [] };
   }
   let kette = Promise.resolve();
   function aendere(fn) {
@@ -36,38 +46,89 @@ export function erstelleLogbuch(datenOrdner, konten) {
   }
 
   const fehlenStammdaten = (b) => !b.geschlecht || !b.bundesland || !b.eintritt;
-  function kontext(b, daten) {
+  async function spieler() { return (await konten.alleBenutzer()).filter((b) => !fehlenStammdaten(b)); }
+
+  function kontext(b, daten, namen = {}) {
     const tage = Object.fromEntries(daten.tage.filter((t) => t.benutzerId === b.id).map((t) => [t.datum, t.art]));
-    return { tage, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+    const angekuendigt = new Set(daten.ankuendigungen.filter((a) => a.benutzerId === b.id).map((a) => a.montag));
+    const beglaubigt = Object.fromEntries(daten.beglaubigungen.filter((x) => x.benutzerId === b.id).map((x) => [x.montag, namen[x.von] ?? 'Kollege']));
+    return { tage, angekuendigt, beglaubigt, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
   }
   const nachtragenAb = (ctx) => [ctx.eintritt, plusTage(ctx.heute, -NACHTRAGEN_TAGE)].sort().at(-1);
   const aenderbar = (ctx) => (datum) => datum >= nachtragenAb(ctx) && datum <= ctx.heute && wochentag(datum) < 5 && tagesstatus(ctx, datum) !== 'feiertag';
+  const beglaubigenAb = (h) => plusTage(montagVon(h), -7 * BEGLAUBIGEN_WOCHEN);
 
-  function zustand(b, daten) {
+  // § 15: angekündigt wird am Montag selbst, für die laufende Woche
+  function ankuendigung(ctx) {
+    const h = ctx.heute;
+    if (wochentag(h) !== 0) return { moeglich: false, grund: 'Angekündigt wird am Montag (§ 15).' };
+    if (h < ctx.eintritt) return { moeglich: false, grund: 'Vor dem Eintritt wird nicht gewertet.' };
+    if (wocheAb(ctx, h).tage.some((t) => t.feiertag)) return { moeglich: false, grund: 'In einer Feiertagswoche gibt es keine Perfekte Woche (§ 6).' };
+    return { moeglich: true };
+  }
+
+  async function zustand(b, daten) {
     const h = heute();
     if (fehlenStammdaten(b)) return { angemeldet: true, stammdatenFehlen: true, heute: h };
-    const ctx = kontext(b, daten);
+    const alle = await spieler();
+    const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+    const ctx = kontext(b, daten, namen);
     const ab = nachtragenAb(ctx);
     const wochen = [];
     for (let m = montagVon(ab); m <= montagVon(h); m = plusTage(m, 7)) wochen.push(wocheAb(ctx, m, aenderbar(ctx)));
+    const diesenMontag = montagVon(h);
+
+    // Perfekte Wochen der Kollegen, die noch niemand beglaubigt hat
+    const zuBeglaubigen = [];
+    for (const k of alle) {
+      if (k.id === b.id) continue;
+      const kctx = kontext(k, daten, namen);
+      for (let m = beglaubigenAb(h); m <= diesenMontag; m = plusTage(m, 7)) {
+        const w = wocheAb(kctx, m);
+        if (w.status === 'perfekt' && !w.bestaetigtVon) zuBeglaubigen.push({ benutzer: kurzId(k.id), name: k.name, montag: m, kw: w.kw, klasse: w.klasse, wp: w.wp, buerotage: w.tage.filter((t) => t.status === 'buero').length });
+      }
+    }
+    zuBeglaubigen.sort((x, y) => y.montag.localeCompare(x.montag) || x.name.localeCompare(y.name));
+
     return {
       angemeldet: true, stammdatenFehlen: false, heute: h, nachtragenAb: ab, nachtragenTage: NACHTRAGEN_TAGE,
-      heuteInfo: { datum: h, wochentag: wochentag(h), feiertag: feiertage(Number(h.slice(0, 4)), b.bundesland)[h] || null, art: ctx.tage[h] || null, vorEintritt: h < b.eintritt },
+      heuteInfo: {
+        datum: h, wochentag: wochentag(h), feiertag: feiertage(Number(h.slice(0, 4)), b.bundesland)[h] || null, art: ctx.tage[h] || null, vorEintritt: h < b.eintritt,
+        angekuendigt: ctx.angekuendigt.has(diesenMontag), ankuendigen: ankuendigung(ctx),
+      },
+      // Wer hat diese Woche angekündigt (§ 15)?
+      ankuendigungenDieseWoche: daten.ankuendigungen.filter((a) => a.montag === diesenMontag && namen[a.benutzerId]).map((a) => ({ name: namen[a.benutzerId], ich: a.benutzerId === b.id })),
+      zuBeglaubigen,
       wochen, statistik: statistikAus(ctx),
     };
+  }
+
+  // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist
+  function setzeTag(daten, b, datum, art) {
+    const vorher = daten.tage.find((t) => t.benutzerId === b.id && t.datum === datum)?.art ?? null;
+    if (vorher === art) return;
+    daten.tage = daten.tage.filter((t) => !(t.benutzerId === b.id && t.datum === datum));
+    if (art) daten.tage.push({ benutzerId: b.id, datum, art, erstellt: new Date().toISOString() });
+    const montag = montagVon(datum);
+    daten.beglaubigungen = daten.beglaubigungen.filter((x) => !(x.benutzerId === b.id && x.montag === montag));
+  }
+
+  async function angemeldeterSpieler(req) {
+    const b = await konten.aktuellerBenutzer(req);
+    if (fehlenStammdaten(b)) throw fehler(400, 'Bitte zuerst die Stammdaten im Konto ergänzen.');
+    return b;
   }
 
   return {
     async lesen(req) {
       let b;
       try { b = await konten.aktuellerBenutzer(req); } catch { return { daten: { angemeldet: false } }; }
-      return { daten: zustand(b, await lade()) };
+      return { daten: await zustand(b, await lade()) };
     },
 
     // { datum, art: 'buero' | 'entsendung' | null } – null entfernt den Eintrag (Homeoffice)
     async eintragen(req, d) {
-      const b = await konten.aktuellerBenutzer(req);
-      if (fehlenStammdaten(b)) throw fehler(400, 'Bitte zuerst die Stammdaten im Konto ergänzen.');
+      const b = await angemeldeterSpieler(req);
       const datum = d.datum;
       const art = d.art ?? null;
       if (!gueltigesDatum(datum)) throw fehler(400, 'Ungültiges Datum.');
@@ -78,20 +139,69 @@ export function erstelleLogbuch(datenOrdner, konten) {
       if (tagesstatus(ctx, datum) === 'feiertag') throw fehler(400, 'An Feiertagen wird nicht eingecheckt (§ 6).');
       if (datum < b.eintritt) throw fehler(400, 'Vor dem Eintritt ins Unternehmen wird nicht gewertet.');
       if (datum < nachtragenAb(ctx)) throw fehler(400, `Nachtragen geht nur ${NACHTRAGEN_TAGE} Tage rückwirkend.`);
+      const daten = await aendere((daten) => { setzeTag(daten, b, datum, art); return daten; });
+      return { daten: await zustand(b, daten) };
+    },
+
+    // § 15: { an: true | false } – am Montag ankündigen oder am selben Tag zurückziehen
+    async ankuendigen(req, d) {
+      const b = await angemeldeterSpieler(req);
+      const ctx = { tage: {}, eintritt: b.eintritt, bundesland: b.bundesland, heute: heute() };
+      const { moeglich, grund } = ankuendigung(ctx);
+      if (!moeglich) throw fehler(400, grund);
+      const montag = ctx.heute;
       const daten = await aendere((daten) => {
-        daten.tage = daten.tage.filter((t) => !(t.benutzerId === b.id && t.datum === datum));
-        if (art) daten.tage.push({ benutzerId: b.id, datum, art, erstellt: new Date().toISOString() });
+        daten.ankuendigungen = daten.ankuendigungen.filter((a) => !(a.benutzerId === b.id && a.montag === montag));
+        if (d.an !== false) daten.ankuendigungen.push({ benutzerId: b.id, montag, erstellt: new Date().toISOString() });
         return daten;
       });
-      return { daten: zustand(b, daten) };
+      return { daten: await zustand(b, daten) };
+    },
+
+    // § 14a: { benutzer: Kurz-ID, montag } – Perfekte Woche eines anderen Spielers bestätigen
+    async bestaetigen(req, d) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const montag = d.montag;
+      if (!gueltigesDatum(montag) || wochentag(montag) !== 0) throw fehler(400, 'Ungültige Woche.');
+      const h = heute();
+      if (montag < beglaubigenAb(h) || montag > montagVon(h)) throw fehler(400, `Beglaubigt wird nur in den letzten ${BEGLAUBIGEN_WOCHEN} Wochen.`);
+      const alle = await spieler();
+      const ziel = alle.find((x) => kurzId(x.id) === d.benutzer);
+      if (!ziel) throw fehler(404, 'Spieler nicht gefunden.');
+      if (ziel.id === ich.id) throw fehler(400, 'Selbstbestätigung ist ausgeschlossen (§ 14a).');
+      const daten = await aendere((daten) => {
+        if (wocheAb(kontext(ziel, daten), montag).status !== 'perfekt') throw fehler(400, 'Nur Perfekte Wochen können beglaubigt werden.');
+        if (daten.beglaubigungen.some((x) => x.benutzerId === ziel.id && x.montag === montag)) throw fehler(409, 'Diese Woche ist bereits beglaubigt – eine Bestätigung genügt (§ 14a).');
+        daten.beglaubigungen.push({ benutzerId: ziel.id, montag, von: ich.id, erstellt: new Date().toISOString() });
+        return daten;
+      });
+      return { daten: await zustand(ich, daten) };
     },
 
     // Jahresübersicht des angemeldeten Spielers
     async kalender(req, jahr) {
-      const b = await konten.aktuellerBenutzer(req);
-      if (fehlenStammdaten(b)) throw fehler(400, 'Bitte zuerst die Stammdaten im Konto ergänzen.');
-      const ctx = kontext(b, await lade());
+      const b = await angemeldeterSpieler(req);
+      const namen = Object.fromEntries((await spieler()).map((x) => [x.id, x.name]));
+      const ctx = kontext(b, await lade(), namen);
       return { beispieldaten: false, feiertage: feiertage(jahr, b.bundesland), wochen: kalenderJahr(ctx, jahr) };
+    },
+
+    // Profile aller echten Spieler für Erfolge und Abzeichen; ich = Kurz-ID des Angemeldeten
+    async profile(req) {
+      const daten = await lade();
+      const alle = await spieler();
+      const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+      const profile = alle.map((b) => {
+        const p = profilAus(kontext(b, daten, namen), { bestaetigungenGegeben: daten.beglaubigungen.filter((x) => x.von === b.id && namen[x.benutzerId]).length });
+        return {
+          id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, eintritt: b.eintritt, ...p,
+          erfolge: erfolge.filter((e) => p.statistik.freigeschaltet.includes(e.id)), beispiel: false,
+        };
+      });
+      vergebeTitel(profile, { nurMitPunkten: true });
+      let ich = null;
+      try { ich = kurzId((await konten.aktuellerBenutzer(req)).id); } catch { /* Gast */ }
+      return { ich: profile.some((p) => p.id === ich) ? ich : null, profile };
     },
   };
 }

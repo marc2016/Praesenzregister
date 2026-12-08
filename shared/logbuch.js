@@ -4,6 +4,8 @@
 import { wochenDesJahres, bewerteKalenderwoche } from './kalender.js';
 import { feiertage } from './feiertage.js';
 import { berechneStatistik } from './statistik.js';
+import { quote } from './regelwerk.js';
+import { zaehleMinis } from './profil.js';
 
 export const ARTEN = ['buero', 'entsendung'];
 export const plusTage = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -18,7 +20,8 @@ export function kalenderwoche(montag) {
   return { jahr, kw: Math.floor(tagImJahr / 7) + 1 };
 }
 
-// Kontext eines Spielers: { tage: { datum: art }, eintritt, bundesland, heute }
+// Kontext eines Spielers: { tage: { datum: art }, eintritt, bundesland, heute,
+//   angekuendigt?: Set<montag>, beglaubigt?: { montag: name } }
 function feiertagVon(ctx, datum) {
   ctx.ftCache ??= {};
   const jahr = datum.slice(0, 4);
@@ -40,6 +43,8 @@ export function wocheAb(ctx, montag, aenderbar = () => false) {
     ...kalenderwoche(montag), montag,
     tage: daten.map((datum, i) => ({ datum, status: status[i], feiertag: feiertagVon(ctx, datum), aenderbar: aenderbar(datum) })),
     ...bewerteKalenderwoche(status),
+    angekuendigt: Boolean(ctx.angekuendigt?.has(montag)),
+    bestaetigtVon: ctx.beglaubigt?.[montag] ?? null,
   };
 }
 
@@ -47,21 +52,45 @@ export function wocheAb(ctx, montag, aenderbar = () => false) {
 export function kalenderJahr(ctx, jahr) {
   return wochenDesJahres(jahr).map((w) => {
     const status = w.tage.map((d) => tagesstatus(ctx, d));
-    return { kw: w.kw, monat: w.monat, tage: w.tage, tagesstatus: status, ...bewerteKalenderwoche(status), bestaetigtVon: null };
+    const wertung = bewerteKalenderwoche(status);
+    return { kw: w.kw, monat: w.monat, tage: w.tage, tagesstatus: status, ...wertung, bestaetigtVon: wertung.status === 'perfekt' ? ctx.beglaubigt?.[w.tage[0]] ?? null : null };
   });
 }
 
-// Statistik über alle Jahre seit dem ersten Eintrag
-export function statistikAus(ctx) {
+// Alle Wochen seit dem Jahr des ersten Eintrags bis heute
+export function wochenSeitBeginn(ctx) {
   const daten = Object.keys(ctx.tage).sort();
-  if (!daten.length) return berechneStatistik([]);
-  const eintraege = [];
+  if (!daten.length) return [];
+  const wochen = [];
   for (let jahr = Number(daten[0].slice(0, 4)); jahr <= Number(ctx.heute.slice(0, 4)); jahr++) {
-    for (const w of kalenderJahr(ctx, jahr)) {
-      if (w.status === 'offen') continue;
-      const n = (s) => w.tagesstatus.filter((x) => x === s).length;
-      eintraege.push({ jahr, kw: w.kw, monat: w.monat, montag: w.tage[0], buerotage: n('buero'), entsendungstage: n('entsendung'), homeoffice: n('homeoffice'), feiertage: n('feiertag'), leer: !n('buero') && !n('entsendung') });
-    }
+    for (const w of kalenderJahr(ctx, jahr)) wochen.push({ ...w, jahr });
   }
+  return wochen;
+}
+
+// Statistik über alle Jahre seit dem ersten Eintrag; Ankündigungen (§ 15) fließen ein
+export function statistikAus(ctx, wochen = wochenSeitBeginn(ctx)) {
+  const eintraege = wochen.filter((w) => w.status !== 'offen').map((w) => {
+    const n = (s) => w.tagesstatus.filter((x) => x === s).length;
+    return {
+      jahr: w.jahr, kw: w.kw, monat: w.monat, montag: w.tage[0], buerotage: n('buero'), entsendungstage: n('entsendung'),
+      homeoffice: n('homeoffice'), feiertage: n('feiertag'), leer: !n('buero') && !n('entsendung'), angekuendigt: Boolean(ctx.angekuendigt?.has(w.tage[0])),
+    };
+  });
   return berechneStatistik(eintraege);
+}
+
+// Profil eines echten Spielers: Statistik, Quote im laufenden Jahr (§ 11), Mini-Erfolge, Beglaubigungen
+export function profilAus(ctx, { bestaetigungenGegeben = 0 } = {}) {
+  const wochen = wochenSeitBeginn(ctx);
+  const statistik = statistikAus(ctx, wochen);
+  const jahr = ctx.heute.slice(0, 4);
+  const wpJahr = wochen.filter((w) => String(w.jahr) === jahr && w.status === 'perfekt').reduce((n, w) => n + w.wp, 0);
+  const minis = zaehleMinis(wochen);
+  minis.kaffeezeuge = bestaetigungenGegeben;
+  return {
+    statistik, wpJahr, minis,
+    quote: quote({ wertpunkte: wpJahr, eintritt: ctx.eintritt, stichtag: ctx.heute }).quote,
+    beglaubigt: wochen.filter((w) => w.bestaetigtVon).length,
+  };
 }

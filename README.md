@@ -50,6 +50,9 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `GET /api/kalender?person=ich&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche; `person=selbst` liefert das eigene Jahr aus dem Logbuch (Anmeldung nötig)
 - `GET /api/logbuch` – eigener Stand: heute, Wochen im Nachtrag-Zeitraum, Statistik (ohne Anmeldung `{ angemeldet: false }`)
 - `POST /api/logbuch` – `{ datum: "2026-12-09", art: "buero" | "entsendung" | null }` einchecken, ändern oder entfernen
+- `POST /api/logbuch/ankuendigen` – `{ an: true | false }` Perfekte Woche am Montag ankündigen (§ 15)
+- `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
+- `GET /api/profile` – echte Spieler aus dem Logbuch und Beispielspieler mit Erfolgen, Mini-Erfolgen, Titel; `ich` = eigene Kurz-ID
 
 ## Logbuch (§ 14)
 
@@ -62,8 +65,17 @@ Die Jahresübersicht zeigt angemeldeten Spielern ihr eigenes Jahr aus dem Logbuc
 | `NACHTRAGEN_TAGE` | Wie viele Tage rückwirkend nachgetragen werden darf (Standard 14) |
 | `ZEITZONE` | Zeitzone für „heute“ (Standard `Europe/Berlin`) |
 
-Noch offen: Beglaubigung (§ 14a), Ankündigung (§ 15) sowie Erfolge und Abzeichen aus echten Einträgen
-(sie zeigen weiterhin die Beispielspieler).
+**Ankündigung (§ 15):** Montags lässt sich die laufende Woche ankündigen (am selben Tag zurückziehbar).
+Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, gescheitert „Spott mit Würde“.
+
+**Beglaubigung (§ 14a):** Unter *Zu beglaubigen* stehen Perfekte Wochen der Kollegen aus den letzten 4 Wochen.
+Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
+Woche, verfällt das Siegel. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
+
+**Erfolge und Abzeichen** zeigen echte Spieler aus dem Logbuch, angemeldet das eigene Profil vorausgewählt;
+die Beispielspieler sind als „(Beispiel)“ gekennzeichnet. Den Titel Präsenzmeister trägt die beste Quote
+unter den echten Spielern (§ 12a). Das eigene Abzeichen liegt unter `/b/<Kurz-ID>.svg`
+(die ersten 8 Zeichen der Konto-ID). Spieler ohne vollständige Stammdaten erscheinen nicht.
 
 ## Neu
 

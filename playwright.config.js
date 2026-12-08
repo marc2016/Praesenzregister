@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.TEST_PORT) || 3100;
 const GITHUB_PORT = PORT + 1;
+const MONTAG_PORT = PORT + 2; // zweiter Server, an dem "heute" ein Montag ist (Ankündigung § 15)
 const DATA_DIR = process.env.TEST_DATA_DIR || 'test-results/.daten';
 
 export default defineConfig({
@@ -37,6 +38,13 @@ export default defineConfig({
       GITHUB_CLIENT_ID: 'test-client', GITHUB_CLIENT_SECRET: 'test-geheim',
       GITHUB_URL: `http://localhost:${GITHUB_PORT}`, GITHUB_API_URL: `http://localhost:${GITHUB_PORT}/api`,
     },
+    stdout: 'ignore',
+    stderr: 'pipe',
+  }, {
+    command: `node -e "require('fs').rmSync('${DATA_DIR}-montag',{recursive:true,force:true})" && node server/index.js`,
+    url: `http://localhost:${MONTAG_PORT}/api/personen`,
+    reuseExistingServer: false,
+    env: { PORT: String(MONTAG_PORT), DATA_DIR: `${DATA_DIR}-montag`, SESSION_SECRET: 'test-geheimnis', HEUTE: '2026-12-07' },
     stdout: 'ignore',
     stderr: 'pipe',
   }],

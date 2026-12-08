@@ -13,6 +13,9 @@ export function abzeichenSvg(profil) {
     .filter((m) => m.n > 0).sort((a, b) => b.n - a.n).slice(0, 7)
     .map((m) => `${m.icon} ×${m.n}`).join('    ');
   const s = profil.statistik;
+  // Lange Titel (z. B. „Amtierende Präsenzmeisterin“) dürfen nicht unter den Meisterstern laufen
+  const kopfzeile = `PRÄSENZREGISTER · ${profil.titel.toUpperCase()}`;
+  const kopfzeileZuLang = kopfzeile.length * 8.7 > 300;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${B}" height="${H}" viewBox="0 0 ${B} ${H}" role="img" aria-label="${esc(profil.name)} – ${esc(profil.titel)} – ${profil.erfolge.length} von ${erfolge.length} Erfolgen">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".5" stop-color="#E0AE3E"/><stop offset="1" stop-color="#9A6B12"/></linearGradient>
@@ -25,7 +28,7 @@ export function abzeichenSvg(profil) {
     <g fill="url(#g)">${[[-14, -9], [14, -9], [0, 5], [-14, 19], [14, 19]].map(([x, y]) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="2.8"/>`).join('')}</g>
     <path d="M0 -38 l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="url(#g)"/>
   </g>
-  <text x="150" y="40" font-family="Arial, sans-serif" font-size="11" letter-spacing="2" fill="#F3D27A">PRÄSENZREGISTER · ${esc(profil.titel.toUpperCase())}</text>
+  <text x="150" y="40" font-family="Arial, sans-serif" font-size="11" letter-spacing="2" fill="#F3D27A"${kopfzeileZuLang ? ' textLength="300" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(kopfzeile)}</text>
   <text x="150" y="72" font-family="'IBM Plex Sans', Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#ffffff">${esc(profil.name)}</text>
   <text x="150" y="96" font-family="Arial, sans-serif" font-size="13" fill="#c9d1e3">${profil.erfolge.length}/${erfolge.length} Erfolge · ${s.gesamt} Perfekte Wochen · ${profil.beglaubigt ?? 0} beglaubigt · ${s.wpGesamt} WP</text>
   ${icons || '<text x="150" y="123" font-family="Arial, sans-serif" font-size="12" fill="#9aa4b8">Noch keine Erfolge – die erste Perfekte Woche wartet.</text>'}

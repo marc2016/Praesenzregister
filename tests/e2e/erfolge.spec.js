@@ -13,7 +13,7 @@ test.describe('Erfolge', () => {
   });
 
   test('Hinweis und Freischaltungen passen zum Profil, Spielerwechsel', async ({ page, request }) => {
-    const { profile } = await (await request.get('/api/profile')).json();
+    const profile = (await (await request.get('/api/profile')).json()).profile.filter((p) => p.beispiel);
     const spieler = page.getByRole('combobox', { name: 'Spieler' });
     for (const p of profile) {
       await spieler.selectOption(p.id);

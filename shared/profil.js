@@ -55,7 +55,14 @@ export function alleProfile() {
   // Mini-Erfolg Kaffeeküchenzeuge: Bestätigungen, die man anderen gegeben hat
   for (const p of profile) p.minis.kaffeezeuge = profile.flatMap((x) => x._wochen).filter((w) => w.bestaetigtVon === p.id).length;
   for (const p of profile) delete p._wochen;
-  const spitze = [...profile].sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt || b.statistik.wpGesamt - a.statistik.wpGesamt)[0];
+  return vergebeTitel(profile);
+}
+
+// § 12, § 12a: Die beste Quote trägt den Titel; bei Gleichstand Klasse-A-Wochen, Beglaubigungen, Wertpunkte.
+// nurMitPunkten: ohne eine einzige Wertung im Jahr gibt es keinen Präsenzmeister.
+export function vergebeTitel(profile, { nurMitPunkten = false } = {}) {
+  const kandidaten = profile.filter((p) => !nurMitPunkten || p.quote > 0);
+  const spitze = [...kandidaten].sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt || b.statistik.wpGesamt - a.statistik.wpGesamt)[0];
   for (const p of profile) {
     p.titel = p === spitze ? titel('praesenzmeister', p.geschlecht) : ({ m: 'Spieler', w: 'Spielerin', d: 'Spieler:in' }[p.geschlecht] ?? 'Spieler:in');
     p.istMeister = p === spitze;

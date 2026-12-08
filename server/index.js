@@ -35,9 +35,12 @@ const routen = {
     const person = DEMO_PERSONEN.find((p) => p.id === url.searchParams.get('person')) || DEMO_PERSONEN[0];
     return { beispieldaten: true, feiertage: feiertage(jahr, person.bundesland), wochen: demoKalender(person.id, jahr) };
   },
-  'GET /api/profile': async () => ({ beispieldaten: true, profile: alleProfile().map(({ erfolge, ...p }) => ({ ...p, erfolge: erfolge.map((e) => e.id) })) }),
-  // § 14a: Beglaubigung durch genau einen anderen Spieler – vorgesehen
-  'POST /api/logbuch/bestaetigen': async () => [501, { fehler: 'Beglaubigung ist vorgesehen (§ 14a) und kommt mit dem Logbuch.' }],
+  // Echte Spieler aus dem Logbuch zuerst, danach die Beispielspieler
+  'GET /api/profile': async (req) => {
+    const { ich, profile } = await logbuch.profile(req);
+    const beispiele = alleProfile().map((p) => ({ ...p, beispiel: true }));
+    return { ich, profile: [...profile, ...beispiele].map(({ erfolge, ...p }) => ({ ...p, erfolge: erfolge.map((e) => e.id) })) };
+  },
 };
 
 // Konto-Routen: Antwort { cookie?, daten }, Fehler mit .code
@@ -55,6 +58,8 @@ const kontoRouten = {
   'POST /api/konto/passkey/anmelden': (req, d) => konten.passkeyAnmelden(req, d),
   'GET /api/logbuch': (req) => logbuch.lesen(req),
   'POST /api/logbuch': (req, d) => logbuch.eintragen(req, d),
+  'POST /api/logbuch/ankuendigen': (req, d) => logbuch.ankuendigen(req, d),
+  'POST /api/logbuch/bestaetigen': (req, d) => logbuch.bestaetigen(req, d),
 };
 
 function leseJson(req) {
@@ -113,7 +118,7 @@ const server = http.createServer(async (req, res) => {
     // Kurz-URL für das einbettbare Abzeichen: /b/<person> oder /b/<person>.svg
     const kurz = url.pathname.match(/^\/b\/([a-z0-9-]+)(\.svg)?$/i);
     if (kurz) {
-      const profil = alleProfile().find((p) => p.id === kurz[1]);
+      const profil = (await logbuch.profile(req)).profile.find((p) => p.id === kurz[1]) || alleProfile().find((p) => p.id === kurz[1]);
       if (!profil) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
       return res.end(abzeichenSvg(profil));

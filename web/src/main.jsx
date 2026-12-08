@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { regelwerk, wertigkeitstafel, bewerteWoche, quote, EHRENTAFEL, titel } from '../../shared/regelwerk.js';
 import { erfolge, miniErfolge, KATEGORIEN } from '../../shared/erfolge.js';
@@ -181,7 +181,7 @@ function ErfolgKarte({ e, frei, alleSpielen, onOpen, mini, anzahl = 0 }) {
 function SpielerWahl({ profile, person, setPerson }) {
   return (
     <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Spieler">
-      {profile.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      {profile.map((p) => <option key={p.id} value={p.id}>{p.name}{p.beispiel ? ' (Beispiel)' : ''}</option>)}
     </select>
   );
 }
@@ -201,7 +201,7 @@ function Erfolge({ profile, person, setPerson }) {
           <button className="knopf" onClick={() => setAlleSpielen(!alleSpielen)}>{alleSpielen ? 'Vitrine anhalten' : 'Vitrine abspielen'}</button>
         </div>
       </div>
-      <p className="hinweis">{profil.name}: {freigeschaltet.length} von {erfolge.length} Erfolgen verliehen (Beispieldaten). Jeder Erfolg wird nur einmal verliehen, Mini-Erfolge mehrfach mit Zähler (§ 13c). Über einen Erfolg fahren, um seine Animation zu sehen.</p>
+      <p className="hinweis">{profil.name}: {freigeschaltet.length} von {erfolge.length} Erfolgen verliehen{profil.beispiel ? ' (Beispieldaten)' : ' (aus dem Logbuch)'}. Jeder Erfolg wird nur einmal verliehen, Mini-Erfolge mehrfach mit Zähler (§ 13c). Über einen Erfolg fahren, um seine Animation zu sehen.</p>
 
       <h3>Mini-Erfolge <span className="ref">außer Konkurrenz</span></h3>
       <p className="hinweis">Kleine Etappen innerhalb der Woche, um die Crew bei Laune zu halten. Sie zählen nicht zu den 50 großen Erfolgen und können beliebig oft errungen werden.</p>
@@ -268,8 +268,18 @@ function App() {
   const [reiter, setReiter] = useState(() => location.hash.slice(1) || 'uebersicht');
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
   useEffect(() => { const h = () => setReiter(location.hash.slice(1) || 'uebersicht'); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
-  const profile = useMemo(() => alleProfile(), []);
+  // Profile vom Server (echte Spieler + Beispiele); ohne Server die Beispiele aus dem Browser
+  const [profile, setProfile] = useState(() => alleProfile().map((p) => ({ ...p, beispiel: true })));
   const [person, setPerson] = useState('ich');
+  const selbstGewaehlt = useRef(false);
+  const waehle = (id) => { selbstGewaehlt.current = true; setPerson(id); };
+  useEffect(() => {
+    if (reiter !== 'erfolge' && reiter !== 'abzeichen') return;
+    fetch('/api/profile').then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+      setProfile(d.profile.map((p) => ({ ...p, erfolge: erfolge.filter((e) => p.erfolge.includes(e.id)) })));
+      if (d.ich && !selbstGewaehlt.current) setPerson(d.ich);
+    }).catch(() => {});
+  }, [reiter]);
   return (
     <>
       <Kopf reiter={reiter} setReiter={setReiter} />
@@ -278,8 +288,8 @@ function App() {
         {reiter === 'uebersicht' && <Jahresuebersicht />}
         {reiter === 'spielordnung' && <Spielordnung />}
         {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
-        {reiter === 'erfolge' && <Erfolge profile={profile} person={person} setPerson={setPerson} />}
-        {reiter === 'abzeichen' && <Abzeichen profile={profile} person={person} setPerson={setPerson} />}
+        {reiter === 'erfolge' && <Erfolge profile={profile} person={person} setPerson={waehle} />}
+        {reiter === 'abzeichen' && <Abzeichen profile={profile} person={person} setPerson={waehle} />}
         {reiter === 'logbuch' && <Logbuch zuKonto={() => setReiter('konto')} />}
         {reiter === 'konto' && <Konto />}
       </main>

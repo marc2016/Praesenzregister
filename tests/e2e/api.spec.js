@@ -61,23 +61,27 @@ test.describe('API', () => {
     expect(a).toEqual(b);
   });
 
-  test('GET /api/profile: genau ein Präsenzmeister, Erfolge als IDs', async ({ request }) => {
+  test('GET /api/profile: Beispielspieler mit genau einem Präsenzmeister, Erfolge als IDs, ohne E-Mail', async ({ request }) => {
     const d = await (await request.get('/api/profile')).json();
-    expect(d.profile).toHaveLength(3);
-    expect(d.profile.filter((p) => p.istMeister)).toHaveLength(1);
+    expect(d.ich).toBeNull();
+    const beispiele = d.profile.filter((p) => p.beispiel);
+    expect(beispiele.map((p) => p.id)).toEqual(['ich', 'kollege', 'reisende']);
+    expect(beispiele.filter((p) => p.istMeister)).toHaveLength(1);
+    expect(d.profile.filter((p) => !p.beispiel && p.istMeister).length).toBeLessThanOrEqual(1);
     for (const p of d.profile) {
+      expect(p).not.toHaveProperty('email');
       expect(Array.isArray(p.erfolge)).toBe(true);
       p.erfolge.forEach((e) => expect(typeof e).toBe('string'));
       expect(Object.keys(p.minis)).toHaveLength(12);
     }
   });
 
-  test('GET /api/logbuch ohne Anmeldung, POST verlangt Anmeldung, Beglaubigung noch 501', async ({ request }) => {
+  test('Logbuch ohne Anmeldung: GET meldet angemeldet=false, Schreiben verlangt Anmeldung', async ({ request }) => {
     expect(await (await request.get('/api/logbuch')).json()).toEqual({ angemeldet: false });
     expect((await request.post('/api/logbuch', { data: { datum: '2026-12-09', art: 'buero' } })).status()).toBe(401);
     expect((await request.get('/api/kalender?person=selbst')).status()).toBe(401);
-    const r = await request.post('/api/logbuch/bestaetigen', { data: {} });
-    expect(r.status()).toBe(501);
+    expect((await request.post('/api/logbuch/bestaetigen', { data: {} })).status()).toBe(401);
+    expect((await request.post('/api/logbuch/ankuendigen', { data: { an: true } })).status()).toBe(401);
   });
 
   test('unbekannte API-Pfade und falsche Methoden liefern 404', async ({ request }) => {

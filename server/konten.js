@@ -174,6 +174,7 @@ export function erstelleKonten(datenOrdner) {
 
     // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
     aktuellerBenutzer: (req) => aktueller(req),
+    alleBenutzer: () => lade(),
 
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
     githubStart(req) {
