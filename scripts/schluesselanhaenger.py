@@ -130,13 +130,23 @@ def raute(x):
     return Polygon([logo(x, 60), logo(x + 1.6, 58.4), logo(x + 3.2, 60), logo(x + 1.6, 61.6)])
 
 
+# Stern und fünf Felder: um MITTE vergrößert und im inneren Ring mittig gesetzt
+MITTE = 1.2
+mitte = unary_union([
+    svg_pfad('M60 25 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'),
+    feld(44, 48), feld(66, 48), feld(55, 59), feld(44, 70), feld(66, 70),
+])
+_, unten, _, oben = mitte.bounds
+mitte = affinity.translate(affinity.scale(mitte, MITTE, MITTE, origin=(0, (oben + unten) / 2)), 0, -(oben + unten) / 2)
+abstand = (40.5 - max(MIN_LINIE, 1.2) / 2) - mitte.hausdorff_distance(Point(0, 0))
+assert abstand * S >= 1.0, f'Mitte zu nah am inneren Ring: {abstand * S:.2f} mm'
+
 logo_flaeche = unary_union([
     ring(55, 2.4), ring(40.5, 1.2),
     bogentext('DIE PERFEKTE WOCHE', 44.6, oben=True).buffer(0.12),   # etwas kräftiger für die Düse
     bogentext('PRÄSENZREGISTER', 50.4, oben=False).buffer(0.12),
     raute(12.5), raute(104.3),
-    svg_pfad('M60 25 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'),
-    feld(44, 48), feld(66, 48), feld(55, 59), feld(44, 70), feld(66, 70),
+    mitte,
 ])
 logo_mm = affinity.scale(logo_flaeche, S, S, origin=(0, 0))
 
@@ -213,4 +223,5 @@ vorschau(ZIEL / 'schluesselanhaenger.png')
 b = basis.bounds
 print(f'Größe: {b[1][0] - b[0][0]:.1f} × {b[1][1] - b[0][1]:.1f} × {DICKE + LOGO_HOEHE:.1f} mm')
 print(f'Basis dicht: {basis.is_watertight}, Logo dicht: {gold.is_watertight}, Logo-Teile: {len(getattr(logo_mm, "geoms", [logo_mm]))}')
+print(f'Abstand Mitte → innerer Ring: {abstand * S:.2f} mm')
 print(f'Farbwechsel bei {DICKE:.1f} mm (für Drucker ohne Mehrfarb-Einheit)')
