@@ -23,6 +23,8 @@ export function Urteil({ w }) {
   );
 }
 
+const ZEIGE_ZUERST = 8; // so viele offene Beglaubigungen stehen sofort da
+
 export default function Logbuch({ zuKonto }) {
   const [z, setZ] = useState(null); // Zustand vom Server
   const [fehler, setFehler] = useState(null);
@@ -30,6 +32,7 @@ export default function Logbuch({ zuKonto }) {
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [index, setIndex] = useState(null); // gezeigte Woche; null = aktuelle
   const [neu, setNeu] = useState([]); // gerade verdiente Erfolge und Errungenschaften
+  const [alleZeigen, setAlleZeigen] = useState(false); // lange Beglaubigungsliste aufklappen
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
@@ -152,20 +155,25 @@ export default function Logbuch({ zuKonto }) {
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
 
       <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
-      <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll.</p>
+      <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll. Beglaubigen geht jederzeit rückwirkend.</p>
       {z.zuBeglaubigen.length === 0
         ? <p className="hinweis">Gerade gibt es nichts zu beglaubigen.</p>
         : (
           <ul className="beglaubigen-liste">
-            {z.zuBeglaubigen.map((b) => (
+            {(alleZeigen ? z.zuBeglaubigen : z.zuBeglaubigen.slice(0, ZEIGE_ZUERST)).map((b) => (
               <li key={`${b.benutzer}-${b.montag}`}>
                 <span className="siegel gross"><Icon name="check" /></span>
-                <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dm(b.montag)} · {b.buerotage} Bürotage · Klasse&nbsp;{b.klasse} · {b.wp}&nbsp;WP</div></div>
+                <div><strong>{b.name} · KW {b.kw}</strong><div className="hinweis">{dmy(b.montag)} · {b.buerotage} Bürotage · Klasse&nbsp;{b.klasse} · {b.wp}&nbsp;WP</div></div>
                 <button className="knopf" onClick={() => bestaetige(b)} disabled={beschaeftigt} aria-label={`${b.name} KW ${b.kw} bestätigen`}>Bestätigen</button>
               </li>
             ))}
           </ul>
         )}
+      {z.zuBeglaubigen.length > ZEIGE_ZUERST && (
+        <button className="knopf zweit" onClick={() => setAlleZeigen(!alleZeigen)}>
+          {alleZeigen ? 'Weniger anzeigen' : `Alle ${z.zuBeglaubigen.length} anzeigen`}
+        </button>
+      )}
       {neu.length > 0 && <NeuVerdient liste={neu} onDone={() => setNeu([])} />}
     </section>
   );

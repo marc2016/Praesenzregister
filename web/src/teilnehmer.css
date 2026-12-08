@@ -81,3 +81,6 @@
   :root:not([data-theme="light"]) .tn-name-text strong, :root:not([data-theme="light"]) .kz-quote, :root:not([data-theme="light"]) .tn-kennzahlen dd { color: #f3d27a; }
 }
 @media (prefers-reduced-motion: reduce) { .tn-zelle { transition: none; } }
+
+/* Beglaubigen direkt aus der Wochenakte (§ 14a) */
+.tn-bestaetigen { display: flex; align-items: center; gap: 6px; margin-top: 8px; }

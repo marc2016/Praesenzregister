@@ -18,7 +18,6 @@ import { KATALOG, bewerteErrungenschaften, verdienteSchluessel } from '../shared
 
 // Kurz-ID für Abzeichen-URLs und Beglaubigungen: ersten 8 Zeichen der Konto-ID
 export const kurzId = (id) => id.slice(0, 8);
-const BEGLAUBIGEN_WOCHEN = 4; // so viele Wochen zurück können Kollegen bestätigen
 const PROTOKOLL_ANZEIGE = 50; // so viele Protokolleinträge liefert die Verwaltung höchstens
 
 export function erstelleLogbuch(datenOrdner, konten) {
@@ -80,7 +79,6 @@ export function erstelleLogbuch(datenOrdner, konten) {
   }
   const nachtragenAb = (ctx) => [ctx.eintritt, plusTage(ctx.heute, -NACHTRAGEN_TAGE)].sort().at(-1);
   const aenderbar = (ctx) => (datum) => datum >= nachtragenAb(ctx) && datum <= ctx.heute && wochentag(datum) < 5 && tagesstatus(ctx, datum) !== 'feiertag';
-  const beglaubigenAb = (h) => plusTage(montagVon(h), -7 * BEGLAUBIGEN_WOCHEN);
   // Wählbare Jahre: vom Eintritt bzw. ersten Eintrag bis heute
   function jahreVon(ctx) {
     const bis = Number(ctx.heute.slice(0, 4));
@@ -108,12 +106,12 @@ export function erstelleLogbuch(datenOrdner, konten) {
     for (let m = montagVon(ab); m <= montagVon(h); m = plusTage(m, 7)) wochen.push(wocheAb(ctx, m, aenderbar(ctx)));
     const diesenMontag = montagVon(h);
 
-    // Perfekte Wochen der Kollegen, die noch niemand beglaubigt hat
+    // Perfekte Wochen der Kollegen, die noch niemand beglaubigt hat – rückwirkend bis zum Eintritt
     const zuBeglaubigen = [];
     for (const k of alle) {
       if (k.id === b.id) continue;
       const kctx = kontext(k, daten, namen);
-      for (let m = beglaubigenAb(h); m <= diesenMontag; m = plusTage(m, 7)) {
+      for (let m = montagVon(k.eintritt); m <= diesenMontag; m = plusTage(m, 7)) {
         const w = wocheAb(kctx, m);
         if (w.status === 'perfekt' && !w.bestaetigtVon) zuBeglaubigen.push({ benutzer: kurzId(k.id), name: k.name, montag: m, kw: w.kw, klasse: w.klasse, wp: w.wp, buerotage: w.tage.filter((t) => t.status === 'buero').length });
       }
@@ -241,7 +239,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       const montag = d.montag;
       if (!gueltigesDatum(montag) || wochentag(montag) !== 0) throw fehler(400, 'Ungültige Woche.');
       const h = heute();
-      if (montag < beglaubigenAb(h) || montag > montagVon(h)) throw fehler(400, `Beglaubigt wird nur in den letzten ${BEGLAUBIGEN_WOCHEN} Wochen.`);
+      if (montag > montagVon(h)) throw fehler(400, 'Künftige Wochen können noch nicht beglaubigt werden.');
       const alle = await spieler();
       const ziel = alle.find((x) => kurzId(x.id) === d.benutzer);
       if (!ziel) throw fehler(404, 'Spieler nicht gefunden.');

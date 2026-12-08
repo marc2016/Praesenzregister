@@ -47,7 +47,13 @@ function Titel({ t }) {
 }
 
 // Details der gewählten Woche, im Stil der Wochenakte der Jahresübersicht
-function Wochenakte({ t, w, onSchliessen }) {
+function Wochenakte({ t, w, onSchliessen, onBestaetigen }) {
+  const [laeuft, setLaeuft] = useState(false);
+  const [meldung, setMeldung] = useState('');
+  const bestaetige = async () => {
+    setLaeuft(true); setMeldung('');
+    try { await onBestaetigen(t, w); } catch (e) { setMeldung(e.message); } finally { setLaeuft(false); }
+  };
   return (
     <div className={`wochenakte tn-akte ${w.status}`} role="region" aria-label={`Woche ${w.kw} von ${t.name}`}>
       <div className="akte-kopf">
@@ -66,13 +72,20 @@ function Wochenakte({ t, w, onSchliessen }) {
         {w.angekuendigt && <div className="tn-hinweis-zeile"><Icon name="bullhorn" /> Am Montag angekündigt (§ 15)</div>}
         {w.status === 'perfekt' && (w.beglaubigt
           ? <div className="beglaubigt"><span className="siegel"><Icon name="check" /></span>Beglaubigt durch {w.beglaubigt} · § 14a</div>
-          : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll</div>)}
+          : <div className="unbeglaubigt">Noch nicht beglaubigt – zählt trotzdem voll
+            {!t.ich && onBestaetigen && (
+              <button className="knopf tn-bestaetigen" onClick={bestaetige} disabled={laeuft} aria-label={`${t.name} KW ${w.kw} bestätigen`}>
+                <Icon name="check-decagram" /> Bestätigen
+              </button>
+            )}
+            {meldung && <div className="meldung fehler">{meldung}</div>}
+          </div>)}
       </div>
     </div>
   );
 }
 
-function Grid({ daten, wahl, setWahl }) {
+function Grid({ daten, wahl, setWahl, onBestaetigen }) {
   const wochen = daten.teilnehmer[0].wochen;
   const gewaehlt = wahl && daten.teilnehmer.find((t) => t.id === wahl.id);
   return (
@@ -105,12 +118,12 @@ function Grid({ daten, wahl, setWahl }) {
           </div>
         ))}
       </div>
-      {gewaehlt && <Wochenakte t={gewaehlt} w={gewaehlt.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} />}
+      {gewaehlt && <Wochenakte t={gewaehlt} w={gewaehlt.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} />}
     </div>
   );
 }
 
-function Karten({ daten, wahl, setWahl }) {
+function Karten({ daten, wahl, setWahl, onBestaetigen }) {
   return (
     <ol className="tn-karten" aria-label={`Teilnehmer ${daten.jahr}`}>
       {daten.teilnehmer.map((t, rang) => (
@@ -135,7 +148,7 @@ function Karten({ daten, wahl, setWahl }) {
               </React.Fragment>
             ))}
           </div>
-          {wahl?.id === t.id && <Wochenakte t={t} w={t.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} />}
+          {wahl?.id === t.id && <Wochenakte t={t} w={t.wochen.find((w) => w.kw === wahl.kw)} onSchliessen={() => setWahl(null)} onBestaetigen={onBestaetigen} />}
         </li>
       ))}
     </ol>
@@ -148,6 +161,12 @@ export default function Teilnehmer({ konto, zuKonto }) {
   const [daten, setDaten] = useState(null);
   const [fehler, setFehler] = useState('');
   const [wahl, setWahl] = useState(null); // { id, kw }
+
+  // § 14a: Perfekte Woche eines anderen Spielers beglaubigen, danach Übersicht neu laden (Auswahl bleibt)
+  const bestaetige = async (t, w) => {
+    await api('/api/logbuch/bestaetigen', { benutzer: t.id, montag: w.montag });
+    setDaten(await api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`));
+  };
 
   useEffect(() => {
     if (!konto) return;
@@ -191,7 +210,7 @@ export default function Teilnehmer({ konto, zuKonto }) {
             <span className="leg"><i className="tn-leg-aktuell" />Aktuelle Woche</span>
           </div>
           {daten.teilnehmer.length > 0
-            ? <><Grid daten={daten} wahl={wahl} setWahl={setWahl} /><Karten daten={daten} wahl={wahl} setWahl={setWahl} /></>
+            ? <><Grid daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} /><Karten daten={daten} wahl={wahl} setWahl={setWahl} onBestaetigen={bestaetige} /></>
             : <p className="hinweis">Noch keine Teilnehmer in diesem Jahr.</p>}
           {daten.unvollstaendig.length > 0 && (
             <div className="tn-unvollstaendig" role="region" aria-label="Stammdaten fehlen">

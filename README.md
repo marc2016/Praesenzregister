@@ -83,9 +83,9 @@ Einträge liegen in `data/logbuch.json`.
 **Ankündigung (§ 15):** Montags lässt sich die laufende Woche ankündigen (am selben Tag zurückziehbar).
 Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, gescheitert „Spott mit Würde“.
 
-**Beglaubigung (§ 14a):** Unter *Zu beglaubigen* stehen Perfekte Wochen der Kollegen aus den letzten 4 Wochen.
+**Beglaubigung (§ 14a):** Unter *Zu beglaubigen* stehen alle noch unbeglaubigten Perfekten Wochen der Kollegen – rückwirkend ohne Frist bis zum Eintritt.
 Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
-Woche, verfällt das Siegel. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
+Woche, verfällt das Siegel. Bestätigen geht auch im Reiter *Teilnehmer*: Woche antippen → *Bestätigen*. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
 
 **Anmeldung nötig:** Ohne Anmeldung zeigt die App nur die Anmeldeseite. Es gibt keine Beispielspieler,
 alles kommt aus echten Konten und dem Logbuch.
