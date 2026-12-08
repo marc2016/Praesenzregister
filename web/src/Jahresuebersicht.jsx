@@ -43,10 +43,14 @@ function Zaehler({ wert, label }) {
   return <div className="zaehler"><span>{anzeige}</span>{label}</div>;
 }
 
-// demo: Beispielspieler zeigen (statische Vorschau oder BEISPIELDATEN=1); sonst nur das eigene Jahr
+// demo: Beispielspieler zeigen (statische Vorschau oder BEISPIELDATEN=1).
+// Angemeldet: das eigene Jahr zuerst, dahinter alle anderen echten Spieler.
 export default function Jahresuebersicht({ demo = true }) {
   const [personen, setPersonen] = useState([]);
   const [person, setPerson] = useState(demo ? 'ich' : null);
+  const [ohneStammdaten, setOhneStammdaten] = useState(false);
+  const [jahr, setJahr] = useState(null); // null = Standard des Servers (laufendes Jahr)
+  const [jahre, setJahre] = useState([]); // wählbare Jahre der gewählten Person
   const [daten, setDaten] = useState(null);
   const [filter, setFilter] = useState(null);
   const [auswahl, setAuswahl] = useState(null);
@@ -61,21 +65,27 @@ export default function Jahresuebersicht({ demo = true }) {
     ]).then(([d, konto]) => {
       const selbst = konto && !konto.stammdatenFehlen
         ? [{ id: 'selbst', name: `${konto.name} (Logbuch)`, geschlecht: konto.geschlecht, bundesland: konto.bundesland, eintritt: konto.eintritt }] : [];
-      setPersonen([...selbst, ...d.personen]);
+      // Der eigene Eintrag steht schon als „selbst“ vorne
+      const andere = d.personen.filter((p) => p.id !== konto?.id?.slice(0, 8));
+      setPersonen([...selbst, ...andere]);
+      setOhneStammdaten(Boolean(konto?.stammdatenFehlen));
       if (selbst.length) setPerson('selbst');
+      else if (!demo && andere[0]) setPerson(andere[0].id);
     });
   }, []);
   useEffect(() => {
     setDaten(null); setAuswahl(null); setKopf(null);
     if (!person) return;
     let aktuell = true; // verspätete Antworten einer vorher gewählten Person verwerfen
-    holeJson(`/api/kalender?person=${person}&jahr=2026`, () => (!demo ? null : { beispieldaten: true, feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
+    holeJson(`/api/kalender?person=${person}${jahr ? `&jahr=${jahr}` : ''}`, () => (!demo ? null : { beispieldaten: true, jahr: 2026, jahre: [2026], feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
       if (!aktuell || !d) return;
       setDaten({ ...d, wochen: d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus })) });
+      setJahre(d.jahre ?? []);
       setLauf((x) => x + 1);
     });
     return () => { aktuell = false; };
-  }, [person]);
+  }, [person, jahr]);
+  const personWaehlen = (id) => { setJahr(null); setPerson(id); };
 
   useEffect(() => {
     if (kopf === null || !daten) return;
@@ -92,18 +102,23 @@ export default function Jahresuebersicht({ demo = true }) {
   return (
     <section className="blatt breit">
       <div className="zeile">
-        <h2>Jahresübersicht 2026</h2>
+        <h2>Jahresübersicht {daten?.jahr ?? jahr ?? ''}</h2>
         <div className="steuerung">
-          <select value={person ?? ''} onChange={(e) => setPerson(e.target.value)} aria-label="Person">
+          <select value={person ?? ''} onChange={(e) => personWaehlen(e.target.value)} aria-label="Person">
             {personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
+          {jahre.length > 1 && (
+            <select value={jahr ?? daten?.jahr ?? jahre.at(-1)} onChange={(e) => setJahr(Number(e.target.value))} aria-label="Jahr">
+              {[...jahre].reverse().map((j) => <option key={j} value={j}>{j}</option>)}
+            </select>
+          )}
           <button className="knopf" onClick={() => { setAuswahl(null); setKopf(0); }} disabled={!daten}><Icon name="play" /> Jahr abspielen</button>
         </div>
       </div>
       {spieler && (
         <p className="stammdaten">Stammdaten § 2a · Eintritt {spieler.eintritt.split('-').reverse().join('.')} · {GESCHLECHTER[spieler.geschlecht] ?? 'nicht angegeben'} · {BUNDESLAENDER[spieler.bundesland] ?? '–'}</p>
       )}
-      {!demo && personen.length === 0 && <p className="hinweis">Dein Jahr erscheint hier, sobald im Konto Geschlecht, Bundesland und Eintritt ergänzt sind.</p>}
+      {!demo && ohneStammdaten && <p className="hinweis">Dein Jahr erscheint hier, sobald im Konto Geschlecht, Bundesland und Eintritt ergänzt sind.</p>}
       {daten?.beispieldaten && <p className="hinweis">Beispieldaten – sobald das Logbuch freigeschaltet ist, erscheinen hier die echten Einträge.</p>}
 
       <div className="zaehlerleiste">

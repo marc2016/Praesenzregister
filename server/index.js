@@ -24,7 +24,19 @@ const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
 const BEISPIELDATEN = process.env.BEISPIELDATEN === '1';
 const anmeldungNoetig = [401, { fehler: 'Bitte anmelden.' }];
 async function angemeldet(req) { try { await konten.aktuellerBenutzer(req); return true; } catch { return false; } }
-
+// Fehler mit Statuscode (401, 404 …) als Antwort [code, { fehler }] statt als 500
+async function mitFehlercode(fn) {
+  try { return await fn(); } catch (e) { if (typeof e.code === 'number') return [e.code, { fehler: e.message }]; throw e; }
+}
+const KURZ_ID = /^[0-9a-f]{8}$/;
+// ?jahr=: fehlt → undefined (Standard), ungültig → null
+function jahrAus(url) {
+  const roh = url.searchParams.get('jahr');
+  if (!roh) return undefined;
+  const j = Number(roh);
+  return Number.isInteger(j) && j >= 2000 && j <= 2100 ? j : null;
+}
+const ungueltigesJahr = [400, { fehler: 'Ungültiges Jahr.' }];
 
 const ohnePruefung = (liste) => liste.map(({ pruefe, ...rest }) => ({ ...rest, automatisch: Boolean(pruefe) }));
 
@@ -32,17 +44,29 @@ const routen = {
   'GET /api/regelwerk': async () => ({ ...regelwerk, wertigkeitstafel }),
   'GET /api/erfolge': async () => ({ kategorien: KATEGORIEN, erfolge: ohnePruefung(erfolge), miniErfolge: ohnePruefung(miniErfolge) }),
   'GET /api/konfig': async () => ({ beispieldaten: BEISPIELDATEN }),
-  'GET /api/personen': async () => ({
-    beispieldaten: BEISPIELDATEN,
-    personen: BEISPIELDATEN ? DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) : [],
-  }),
+  // Angemeldet: alle echten Spieler mit vollständigen Stammdaten; mit BEISPIELDATEN=1 dahinter die Beispielspieler.
+  // Gäste im Betrieb: leere Liste (Status 200, der Healthcheck im Dockerfile nutzt diese URL).
+  'GET /api/personen': async (req) => {
+    let echte = [];
+    try { echte = await logbuch.personen(req); } catch (e) { if (typeof e.code !== 'number') throw e; }
+    const beispiele = BEISPIELDATEN ? DEMO_PERSONEN.map(({ id, name, geschlecht, bundesland, eintritt }) => ({ id, name, geschlecht, bundesland, eintritt })) : [];
+    return { beispieldaten: BEISPIELDATEN, personen: [...echte, ...beispiele] };
+  },
+  // person = selbst | Kurz-ID eines echten Spielers (nur angemeldet) | Beispielspieler (nur mit BEISPIELDATEN=1)
   'GET /api/kalender': async (req, url) => {
-    const jahr = Number(url.searchParams.get('jahr')) || 2026;
-    if (url.searchParams.get('person') === 'selbst' || !BEISPIELDATEN) {
-      try { return await logbuch.kalender(req, jahr); } catch (e) { if (typeof e.code === 'number') return [e.code, { fehler: e.message }]; throw e; }
-    }
-    const person = DEMO_PERSONEN.find((p) => p.id === url.searchParams.get('person')) || DEMO_PERSONEN[0];
-    return { beispieldaten: true, feiertage: feiertage(jahr, person.bundesland), wochen: demoKalender(person.id, jahr) };
+    const jahr = jahrAus(url);
+    if (jahr === null) return ungueltigesJahr;
+    const person = url.searchParams.get('person') || 'selbst';
+    if (person === 'selbst' || KURZ_ID.test(person) || !BEISPIELDATEN) return mitFehlercode(() => logbuch.kalender(req, jahr, person));
+    const beispiel = DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0];
+    const j = jahr ?? 2026;
+    return { beispieldaten: true, jahr: j, jahre: [j], feiertage: feiertage(j, beispiel.bundesland), wochen: demoKalender(beispiel.id, j) };
+  },
+  // Übersicht aller Teilnehmer (Grid), nur angemeldet
+  'GET /api/teilnehmer': async (req, url) => {
+    const jahr = jahrAus(url);
+    if (jahr === null) return ungueltigesJahr;
+    return mitFehlercode(() => logbuch.teilnehmer(req, jahr));
   },
   // Echte Spieler aus dem Logbuch zuerst, danach die Beispielspieler
   'GET /api/profile': async (req) => {
