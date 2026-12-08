@@ -6,3 +6,4 @@ data/.sitzungsgeheimnis
 test-results/
 playwright-report/
 .env
+.claude/
