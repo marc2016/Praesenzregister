@@ -11,9 +11,10 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     volumes:
-      - daten:/app/data
+      # Daten (Konten, Logbuch) im Ordner ./data neben dieser Datei
+      - ./data:/app/data
     environment:
-      # Sitzungen: ohne Angabe wird ein Schlüssel erzeugt und im Volume gespeichert
+      # Sitzungen: ohne Angabe wird ein Schlüssel erzeugt und in ./data gespeichert
       SESSION_SECRET: ${SESSION_SECRET:-}
       # Hinter einem Reverse Proxy mit HTTPS: Domain und Ursprung für Passkeys, sichere Cookies
       RP_ID: ${RP_ID:-}
@@ -27,6 +28,3 @@ services:
       # Logbuch
       NACHTRAGEN_TAGE: ${NACHTRAGEN_TAGE:-14}
       ZEITZONE: ${ZEITZONE:-Europe/Berlin}
-
-volumes:
-  daten:

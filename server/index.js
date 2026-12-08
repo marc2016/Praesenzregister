@@ -12,11 +12,13 @@ import { alleProfile } from '../shared/profil.js';
 import { abzeichenSvg } from '../shared/abzeichen.js';
 import { erstelleKonten } from './konten.js';
 import { erstelleLogbuch } from './logbuch.js';
+import { rechteAbgeben } from './rechte.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
 const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, '..', 'data');
 const PORT = Number(process.env.PORT) || 3000;
+rechteAbgeben(DATEN_ORDNER); // als root gestartet (Docker): Datenordner an node übergeben, dann als node weiter
 const konten = erstelleKonten(DATEN_ORDNER);
 const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
 // Beispielspieler und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,

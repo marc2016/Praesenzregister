@@ -18,7 +18,8 @@ COPY server ./server
 COPY shared ./shared
 COPY --from=build /app/web/dist ./web/dist
 RUN mkdir -p data && chown -R node:node data
-USER node
+# Kein USER node: Der Server startet als root, übergibt den Datenordner (auch ein frisch
+# angelegtes ./data aus docker compose) an node und läuft danach als node weiter (server/rechte.js).
 VOLUME ["/app/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \

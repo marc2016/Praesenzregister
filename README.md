@@ -217,8 +217,22 @@ docker compose pull && docker compose up -d   # auf neue Version aktualisieren
 ```
 
 Mit `docker compose up -d --build` wird das Image stattdessen aus dem Quellcode gebaut.
-Die Daten liegen im Volume `praesenzregister_daten` und überstehen Neustarts und Updates
-(`docker compose down -v` löscht sie). `.env` enthält Geheimnisse und wird nicht eingecheckt.
+Die Daten (Konten, Logbuch, Sitzungsschlüssel) liegen im Ordner `./data` neben der `compose.yaml`
+und überstehen Neustarts und Updates. Zum Sichern genügt es, diesen Ordner zu kopieren.
+Der Container startet als root, übergibt `./data` an den Benutzer `node` (UID 1000) und läuft danach
+als `node` weiter (`server/rechte.js`). Ein `chown` von Hand ist also nicht nötig.
+`.env` enthält Geheimnisse und wird nicht eingecheckt.
+
+**Umzug aus dem früheren Volume:** Bis Dezember 2026 lagen die Daten im Docker-Volume
+`<ordnername>_daten`, z. B. `praesenzregister_daten`. So kommen sie nach `./data`:
+
+```bash
+docker compose down
+docker volume ls | grep daten                     # Namen des alten Volumes suchen
+mkdir -p data
+docker run --rm -v praesenzregister_daten:/alt -v "$PWD/data":/neu alpine cp -a /alt/. /neu/
+docker compose up -d
+```
 Hinter einem Reverse Proxy mit HTTPS `RP_ID`, `ORIGIN` und `COOKIE_SECURE=1` setzen.
 
 ## Konten und Passkeys
