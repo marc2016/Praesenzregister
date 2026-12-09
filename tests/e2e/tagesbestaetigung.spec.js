@@ -110,3 +110,42 @@ test('Oberfläche: „Heute im Büro“ im Logbuch und Tage in der Wochenakte be
   await expect(a.page.locator('.wochen-marken')).toContainText('2 von 5 Tagen bestätigt');
   await a.page.close(); await b.page.close();
 });
+
+test('rückwirkend im Logbuch: zu früheren Tagen blättern und bestätigen', async ({ browser, baseURL }) => {
+  const [a, b] = await konten(browser, baseURL, 2);
+  await perfekteWoche(a.page, ['2026-12-04', '2026-12-07']); // Fr der KW 49, Mo der KW 50
+
+  // API: wer war an einem Tag da?
+  let r = await b.page.request.get('/api/logbuch/anwesend?datum=2026-12-04');
+  expect(r.status()).toBe(200);
+  expect((await r.json()).liste.find((k) => k.name === a.konto.name)).toMatchObject({ art: 'buero', bestaetigtVon: null });
+  expect((await b.page.request.get('/api/logbuch/anwesend?datum=2026-12-10')).status()).toBe(400);
+  expect((await b.page.request.get('/api/logbuch/anwesend?datum=kaputt')).status()).toBe(400);
+  expect((await browser.newPage({ baseURL }).then((g) => g.request.get('/api/logbuch/anwesend'))).status()).toBe(401);
+
+  await b.page.goto('/#logbuch');
+  await expect(b.page.getByRole('button', { name: 'Nächster Arbeitstag' })).toBeDisabled();
+  // Mi → Di → Mo: Montag bestätigen
+  await b.page.getByRole('button', { name: 'Voriger Arbeitstag' }).click();
+  await b.page.getByRole('button', { name: 'Voriger Arbeitstag' }).click();
+  const montag = b.page.getByRole('list', { name: 'Im Büro am 07.12.2026' }).locator('li').filter({ hasText: a.konto.name });
+  await montag.getByRole('button', { name: `${a.konto.name} am 07.12. bestätigen` }).click();
+  await expect(montag).toContainText('bestätigt von dir');
+  // Vom Montag springt „zurück“ über das Wochenende auf den Freitag
+  await b.page.getByRole('button', { name: 'Voriger Arbeitstag' }).click();
+  await expect(b.page.getByLabel('Tag wählen')).toHaveValue('2026-12-04');
+  const freitag = b.page.getByRole('list', { name: 'Im Büro am 04.12.2026' }).locator('li').filter({ hasText: a.konto.name });
+  await freitag.getByRole('button', { name: `${a.konto.name} am 04.12. bestätigen` }).click();
+  await expect(freitag).toContainText('bestätigt von dir');
+  // Direkt ein Datum wählen: Tag ohne Eintrag
+  await b.page.getByLabel('Tag wählen').fill('2026-11-03');
+  await expect(b.page.locator('.heute-liste li').filter({ hasText: a.konto.name })).toHaveCount(0);
+  await b.page.getByRole('button', { name: 'Zu heute' }).click();
+  await expect(b.page.getByRole('list', { name: 'Heute im Büro' }).or(b.page.getByText('Heute hat noch niemand sonst eingecheckt.'))).toBeVisible();
+
+  // A sieht beide Tage als bestätigt
+  const z = await zustand(a.page);
+  const tage = z.wochen.flatMap((w) => w.tage).filter((t) => ['2026-12-04', '2026-12-07'].includes(t.datum));
+  expect(tage.map((t) => t.bestaetigtVon)).toEqual([b.konto.name, b.konto.name]);
+  await a.page.close(); await b.page.close();
+});

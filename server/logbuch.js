@@ -127,12 +127,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
     zuBeglaubigen.sort((x, y) => y.montag.localeCompare(x.montag) || x.name.localeCompare(y.name));
 
     // § 14b: Wer ist heute im Büro oder auf Entsendung? Zum schnellen Bestätigen des Tages
-    const heuteImBuero = alle.filter((k) => k.id !== b.id).flatMap((k) => {
-      const art = daten.tage.find((t) => t.benutzerId === k.id && t.datum === h)?.art;
-      if (!art) return [];
-      const best = daten.tagesbestaetigungen.find((x) => x.benutzerId === k.id && x.datum === h);
-      return [{ benutzer: kurzId(k.id), name: k.name, datum: h, art, bestaetigtVon: best ? namen[best.von] ?? 'Kollege' : null, vonMir: best?.von === b.id }];
-    }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+    const heuteImBuero = anwesendAm(daten, alle, b, h);
 
     return {
       angemeldet: true, stammdatenFehlen: false, heute: h, nachtragenAb: ab, nachtragenTage: NACHTRAGEN_TAGE,
@@ -147,6 +142,17 @@ export function erstelleLogbuch(datenOrdner, konten) {
       wochen, statistik: statistikAus(ctx),
       errungenschaften: bewerteErrungenschaften(ctx),
     };
+  }
+
+  // § 14b: alle anderen Mitglieder mit Eintrag an `datum`, samt Bestätigung des Tages
+  function anwesendAm(daten, alle, b, datum) {
+    const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+    return alle.filter((k) => k.id !== b.id).flatMap((k) => {
+      const art = daten.tage.find((t) => t.benutzerId === k.id && t.datum === datum)?.art;
+      if (!art) return [];
+      const best = daten.tagesbestaetigungen.find((x) => x.benutzerId === k.id && x.datum === datum);
+      return [{ benutzer: kurzId(k.id), name: k.name, datum, art, bestaetigtVon: best ? namen[best.von] ?? 'Kollege' : null, vonMir: best?.von === b.id }];
+    }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
   }
 
   // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist.
@@ -223,6 +229,15 @@ export function erstelleLogbuch(datenOrdner, konten) {
       let b;
       try { b = await konten.aktuellerBenutzer(req); } catch { return { daten: { angemeldet: false } }; }
       return { daten: await zustand(b, await lade()) };
+    },
+
+    // § 14b: Wer war am ?datum=YYYY-MM-DD im Büro oder auf Entsendung? Zum rückwirkenden Bestätigen
+    async anwesend(req, url) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const datum = url.searchParams.get('datum') || heute();
+      if (!gueltigesDatum(datum)) throw fehler(400, 'Ungültiges Datum.');
+      if (datum > heute()) throw fehler(400, 'Künftige Tage können noch nicht bestätigt werden.');
+      return { daten: { datum, heute: heute(), liste: anwesendAm(await lade(), await spieler(), ich, datum) } };
     },
 
     // { datum, art: 'buero' | 'entsendung' | null } – null entfernt den Eintrag (Homeoffice)

@@ -9,6 +9,12 @@ const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 const STATUS = { buero: 'Büro', entsendung: 'Entsendung', homeoffice: 'Homeoffice', feiertag: 'Feiertag', frei: 'offen' };
 const dm = (iso) => `${iso.slice(8)}.${iso.slice(5, 7)}.`;
 const dmy = (iso) => `${dm(iso)}${iso.slice(0, 4)}`;
+// Nächster bzw. voriger Arbeitstag (Wochenenden werden übersprungen)
+const werktag = (iso, schritt) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() + schritt); while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return d.toISOString().slice(0, 10);
+};
 
 export function Urteil({ w }) {
   const erfasst = w.tage.filter((t) => t.status === 'buero' || t.status === 'entsendung').length;
@@ -34,6 +40,8 @@ export default function Logbuch({ zuKonto }) {
   const [index, setIndex] = useState(null); // gezeigte Woche; null = aktuelle
   const [neu, setNeu] = useState([]); // gerade verdiente Erfolge und Errungenschaften
   const [alleZeigen, setAlleZeigen] = useState(false); // lange Beglaubigungsliste aufklappen
+  const [tag, setTag] = useState(null); // § 14b: gewählter Tag für „Im Büro“; null = heute
+  const [anwesend, setAnwesend] = useState(null); // { datum, liste } für frühere Tage
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
@@ -50,6 +58,13 @@ export default function Logbuch({ zuKonto }) {
   const trageEin = (datum, art) => sende('/api/logbuch', { datum, art });
   const kuendigeAn = (an) => sende('/api/logbuch/ankuendigen', { an });
   const bestaetige = (b) => sende('/api/logbuch/bestaetigen', { benutzer: b.benutzer, montag: b.montag });
+  // Frühere Tage: Liste vom Server holen, nach jeder Änderung (neues z) frisch
+  useEffect(() => {
+    if (!z?.heute || !tag || tag === z.heute) return;
+    let aktuell = true;
+    api(`/api/logbuch/anwesend?datum=${tag}`).then((d) => { if (aktuell) setAnwesend(d); }).catch((e) => { if (aktuell) setFehler(e.message); });
+    return () => { aktuell = false; };
+  }, [tag, z]);
   const bestaetigeTag = (k, an = true) => sende('/api/logbuch/tag-bestaetigen', { benutzer: k.benutzer, datum: k.datum, an });
 
   const kopf = (
@@ -81,6 +96,9 @@ export default function Logbuch({ zuKonto }) {
   const wIndex = index ?? z.wochen.length - 1;
   const w = z.wochen[wIndex];
   const teilBestaetigt = w.tage.filter((t) => t.bestaetigtVon).length; // § 14b: einzeln bestätigte Tage
+  const tagDatum = tag ?? z.heute;
+  const istHeute = tagDatum === z.heute;
+  const tagListe = istHeute ? z.heuteImBuero : anwesend?.datum === tagDatum ? anwesend.liste : null;
   const s = z.statistik;
 
   return (
@@ -163,23 +181,33 @@ export default function Logbuch({ zuKonto }) {
       )}
       <p className="hinweis">Nachtragen geht {z.nachtragenTage} Tage rückwirkend, also ab {dmy(z.nachtragenAb)}. Nicht erfasste Tage gelten als Homeoffice.</p>
 
-      <h3>Heute im Büro <span className="ref">§ 14b</span></h3>
-      <p className="hinweis">Wen hast du heute gesehen? Ein Tipp bestätigt den Tag – jeder bestätigte Tag zählt für sich. Sind alle fünf Tage einer Perfekten Woche bestätigt, ist die ganze Woche beglaubigt.</p>
-      {z.heuteImBuero?.length
+      <h3>Im Büro <span className="ref">§ 14b</span></h3>
+      <p className="hinweis">Wen hast du gesehen? Ein Tipp bestätigt den Tag – auch rückwirkend: einfach zu einem früheren Tag blättern. Jeder bestätigte Tag zählt für sich; sind alle fünf Tage einer Perfekten Woche bestätigt, ist die ganze Woche beglaubigt.</p>
+      <div className="tag-wahl">
+        <button className="knopf zweit" aria-label="Voriger Arbeitstag" onClick={() => setTag(werktag(tagDatum, -1))} disabled={beschaeftigt}><Icon name="chevron-left" /></button>
+        <label>
+          <span>{istHeute ? 'Heute' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(`${tagDatum}T12:00:00Z`).getUTCDay()]}</span>
+          <input type="date" value={tagDatum} max={z.heute} aria-label="Tag wählen" onChange={(e) => e.target.value && setTag(e.target.value > z.heute ? z.heute : e.target.value)} />
+        </label>
+        <button className="knopf zweit" aria-label="Nächster Arbeitstag" onClick={() => setTag(werktag(tagDatum, 1) > z.heute ? null : werktag(tagDatum, 1))} disabled={istHeute || beschaeftigt}><Icon name="chevron-right" /></button>
+        {!istHeute && <button className="knopf zweit" onClick={() => setTag(null)}>Zu heute</button>}
+      </div>
+      {!tagListe && <div className="laden">Wird nachgeschlagen …</div>}
+      {tagListe && (tagListe.length
         ? (
-          <ul className="heute-liste">
-            {z.heuteImBuero.map((k) => (
+          <ul className="heute-liste" aria-label={istHeute ? 'Heute im Büro' : `Im Büro am ${dmy(tagDatum)}`}>
+            {tagListe.map((k) => (
               <li key={k.benutzer}>
                 <Icon name={k.art === 'buero' ? 'office-building' : 'bag-suitcase'} />
                 <div><strong>{k.name}</strong><div className="hinweis">{k.art === 'buero' ? 'Im Büro' : 'Auf Entsendung'}{k.bestaetigtVon ? ` · bestätigt von ${k.vonMir ? 'dir' : k.bestaetigtVon}` : ''}</div></div>
-                {!k.bestaetigtVon && <button className="knopf" onClick={() => bestaetigeTag(k)} disabled={beschaeftigt} aria-label={`${k.name} heute bestätigen`}>Bestätigen</button>}
+                {!k.bestaetigtVon && <button className="knopf" onClick={() => bestaetigeTag(k)} disabled={beschaeftigt} aria-label={istHeute ? `${k.name} heute bestätigen` : `${k.name} am ${dm(k.datum)} bestätigen`}>Bestätigen</button>}
                 {k.vonMir && <button className="knopf zweit" onClick={() => bestaetigeTag(k, false)} disabled={beschaeftigt} aria-label={`Bestätigung für ${k.name} zurücknehmen`}>Zurücknehmen</button>}
                 {k.bestaetigtVon && !k.vonMir && <span className="siegel"><Icon name="check" /></span>}
               </li>
             ))}
           </ul>
         )
-        : <p className="hinweis">Heute hat noch niemand sonst eingecheckt.</p>}
+        : <p className="hinweis">{istHeute ? 'Heute hat noch niemand sonst eingecheckt.' : `Am ${dmy(tagDatum)} war niemand sonst im Büro oder auf Entsendung eingetragen.`}</p>)}
 
       <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
       <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll. Beglaubigen geht jederzeit rückwirkend.</p>

@@ -115,7 +115,7 @@ try {
 
   const desktop = await seite({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
   await foto(desktop.page, 'logbuch', 'logbuch');
-  await foto(desktop.page, 'logbuch', 'logbuch-heute', (p) => p.getByRole('heading', { name: /Heute im Büro/ }).evaluate((h) => {
+  await foto(desktop.page, 'logbuch', 'logbuch-heute', (p) => p.getByRole('heading', { name: /^Im Büro/ }).evaluate((h) => {
     window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - document.querySelector('.kopf').offsetHeight - 24);
   }));
   await foto(desktop.page, 'uebersicht', 'jahresuebersicht');
