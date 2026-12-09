@@ -46,7 +46,7 @@ Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
 | **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche oder einzelne Tage – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a, § 14b). |
 | **Erfolge & Plaketten** | 50 Erfolge, Mini-Erfolge mit Zähler, Monats-Challenges und limitierte Auszeichnungen als echte Plaketten in Bronze, Silber, Gold und Platin. |
 | **Abzeichen** | Dein Stand als SVG unter einer Kurz-URL – zum Einbetten in Wiki, Intranet oder Signatur. |
-| **Satzung** | 18 Paragraphen von „Perfekte Woche“ bis „Inkrafttreten“, dazu Wertigkeitstafel und Quotenrechner. |
+| **Satzung** | 18 Paragraphen von „Perfekte Woche“ bis „Inkrafttreten“. |
 | **Verwaltung** | Admins (per E-Mail in `.env`) tragen Wochen nach und ergänzen Stammdaten, alles mit Protokoll. |
 | **Anmeldung** | E-Mail und Passwort, Passkeys oder GitHub. |
 

@@ -42,11 +42,6 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .code-zeile { flex-direction: column; }
   .code-zeile .knopf { align-self: flex-start; }
 
-  /* Nachschlagewerk: Tabellen passen ohne Scrollen */
-  .tafel th, .tafel td { padding: 6px 4px; }
-  .tafel th { overflow-wrap: normal; hyphens: auto; }
-  .tafel .nowrap { white-space: normal; }
-
   /* Erfolge: zwei Karten nebeneinander statt einer */
   .raster, .mini-raster { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
   .urkunde { padding: 22px 18px; }

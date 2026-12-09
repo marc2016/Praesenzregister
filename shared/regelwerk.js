@@ -64,7 +64,7 @@ export const regelwerk = {
       titel: 'Teil III – Wertung, Quote, Erfolge und Serien',
       paragraphen: [
         ['§ 10', 'Wertigkeitsklassen', 'Klasse A, Reine Perfekte Woche: fünf Bürotage ohne jede Entsendung – die höchste Form der Disziplin. Klasse B, Perfekte Woche unter Entsendung: mindestens ein Entsendungstag, alle übrigen Tage im Büro.'],
-        ['§ 10a', 'Wertpunkte', 'Jeder Bürotag zählt 20 Wertpunkte (WP), jeder Entsendungstag 12 WP. Im Fall der Fälle ist die Wertigkeitstafel verbindlich nachzuschlagen.'],
+        ['§ 10a', 'Wertpunkte', 'Jeder Bürotag zählt 20 Wertpunkte (WP), jeder Entsendungstag 12 WP.'],
         ['§ 10b', 'Vorrang der Klasse A', 'Die Reine Perfekte Woche steht über allem. Keine Woche einer niederen Klasse kann ihr gleichgestellt werden, auch nicht durch Gutachten des Ältestenrats.'],
         ['§ 10c', 'Jahreswertung', 'Maßgeblich ist die Summe der Wertpunkte im Kalenderjahr.'],
         ['§ 11', 'Quote', 'Wer nicht das ganze Jahr im Unternehmen ist, wird anteilig gewertet: Quote = Summe der Wertpunkte geteilt durch die Beschäftigungswochen im Kalenderjahr. So tritt ein Neuzugang ab 1. April fair gegen ein Mitglied an, das seit Januar dabei ist. Gewertet wird bis zum Stichtag, höchstens bis 31. Dezember.'],

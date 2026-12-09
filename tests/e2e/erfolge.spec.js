@@ -108,7 +108,7 @@ test.describe('Abzeichen', () => {
 test.describe('Icons', () => {
   test('keine Emojis in der Oberfläche, Erfolge mit Material-Design-Icons', async ({ page }) => {
     const emoji = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
-    for (const reiter of ['uebersicht', 'erfolge', 'abzeichen', 'logbuch', 'konto', 'nachschlagewerk']) {
+    for (const reiter of ['uebersicht', 'erfolge', 'abzeichen', 'logbuch', 'konto', 'satzung']) {
       await page.goto(`/#${reiter}`);
       await expect(page.locator('main h2, main .umschalter').first()).toBeVisible();
       const text = await page.locator('body').innerText();

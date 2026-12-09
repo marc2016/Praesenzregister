@@ -11,7 +11,6 @@ const REITER = [
   ['Jahresübersicht', 'uebersicht', /Jahresübersicht 2026/],
   ['Teilnehmer', 'teilnehmer', /Teilnehmer/],
   ['Satzung', 'satzung', /Offizielle Satzung der Perfekten Woche/],
-  ['Nachschlagewerk', 'nachschlagewerk', /Wertigkeitstafel/],
   ['Erfolge', 'erfolge', /Amtlicher Erfolgskatalog/],
   ['Abzeichen', 'abzeichen', /Abzeichen/],
   ['Logbuch', 'logbuch', /Logbuch/],
@@ -200,4 +199,10 @@ test('Desktop: Reiterleiste ohne Menü-Knopf', async ({ page, isMobile }) => {
   await expect(nav.getByRole('button', { name: /^Menü/ })).toBeHidden();
   for (const [label] of REITER) await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
   await pruefeKeinSeitlichesScrollen(page, 'Desktop');
+});
+
+test('alte Links auf #nachschlagewerk landen in der Satzung', async ({ page }) => {
+  await page.goto('/#nachschlagewerk');
+  await expect(page).toHaveURL(/#satzung$/);
+  await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Nachschlagewerk' })).toHaveCount(0);
 });

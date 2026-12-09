@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { regelwerk, wertigkeitstafel, bewerteWoche, quote, EHRENTAFEL, titel } from '../../shared/regelwerk.js';
+import { regelwerk, EHRENTAFEL, titel } from '../../shared/regelwerk.js';
 import { erfolge, miniErfolge, KATEGORIEN, erfolgFortschritt } from '../../shared/erfolge.js';
 import { Errungenschaften } from './Errungenschaften.jsx';
 import Jahresuebersicht from './Jahresuebersicht.jsx';
@@ -22,7 +22,6 @@ const REITER = [
   ['uebersicht', 'Jahresübersicht'],
   ['teilnehmer', 'Teilnehmer'],
   ['satzung', 'Satzung'],
-  ['nachschlagewerk', 'Nachschlagewerk'],
   ['erfolge', 'Erfolge'],
   ['abzeichen', 'Abzeichen'],
   ['logbuch', 'Logbuch'],
@@ -107,85 +106,6 @@ function Satzung() {
         </section>
       ))}
     </article>
-  );
-}
-
-function Wertigkeitstafel() {
-  const [entsendung, setEntsendung] = useState(0);
-  const w = bewerteWoche({ buerotage: 5 - entsendung, entsendungstage: entsendung });
-  return (
-    <section className="blatt">
-      <h2>Wertigkeitstafel <span className="ref">§ 10a</span></h2>
-      <p className="hinweis">Im Fall der Fälle verbindlich nachzuschlagen. Bürotag 20 WP, Entsendungstag 12 WP. Ein Feiertag oder ein Tag ohne Eintrag (Homeoffice, Urlaub, Krankheit) annulliert die Woche.</p>
-      <div className="rechner">
-        <label>Entsendungstage in der Woche
-          <input type="range" min="0" max="5" value={entsendung} onChange={(e) => setEntsendung(Number(e.target.value))} />
-        </label>
-        <div className={`urteil klasse-${w.klasse}`}>
-          <div className="wp">{w.wp} WP</div>
-          <div>Klasse {w.klasse} · {w.klasse === 'A' ? 'Reine Perfekte Woche' : 'Perfekte Woche unter Entsendung'}</div>
-        </div>
-      </div>
-      <div className="tafel-huelle"><table className="tafel">
-        <thead><tr><th>Entsendungstage</th><th>Bürotage</th><th>Wertpunkte</th><th>Klasse</th></tr></thead>
-        <tbody>
-          {wertigkeitstafel.map((z) => (
-            <tr key={z.entsendungstage} className={z.entsendungstage === entsendung ? 'markiert' : ''}>
-              <td>{z.entsendungstage}</td><td>{z.buerotage}</td><td>{z.wp} WP</td><td>{z.klasse}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-    </section>
-  );
-}
-
-function Spieler({ titel, wert, setWert }) {
-  const f = (k) => (e) => setWert({ ...wert, [k]: k === 'eintritt' ? e.target.value : Number(e.target.value) });
-  return (
-    <fieldset className="spieler">
-      <legend>{titel}</legend>
-      <label>Eintritt ins Unternehmen<input type="date" value={wert.eintritt} onChange={f('eintritt')} /></label>
-      <label>Reine Perfekte Wochen (Klasse A)<input type="number" min="0" value={wert.a} onChange={f('a')} /></label>
-      <label>Perfekte Wochen unter Entsendung (Klasse B)<input type="number" min="0" value={wert.b} onChange={f('b')} /></label>
-      <label>Entsendungstage gesamt in Klasse-B-Wochen<input type="number" min="0" value={wert.bTage} onChange={f('bTage')} /></label>
-    </fieldset>
-  );
-}
-
-const de = (x, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
-const wpVon = (s) => s.a * 100 + s.b * 100 - s.bTage * 8;
-
-function Quotenrechner() {
-  const heute = new Date().toISOString().slice(0, 10);
-  const [stichtag, setStichtag] = useState(heute);
-  const [ich, setIch] = useState({ eintritt: '2026-04-01', a: 1, b: 0, bTage: 0 });
-  const [kollege, setKollege] = useState({ eintritt: '2025-01-01', a: 2, b: 0, bTage: 0 });
-  const q1 = quote({ wertpunkte: wpVon(ich), eintritt: ich.eintritt, stichtag });
-  const q2 = quote({ wertpunkte: wpVon(kollege), eintritt: kollege.eintritt, stichtag });
-  const fehlend = Math.max(0, q2.quote * q1.wochen - wpVon(ich));
-  return (
-    <section className="blatt">
-      <h2>Quotenrechner <span className="ref">§ 11</span></h2>
-      <p className="hinweis">Wer nicht das ganze Jahr im Unternehmen ist, wird anteilig gewertet: Wertpunkte je Beschäftigungswoche im Kalenderjahr.</p>
-      <label className="stichtag">Stichtag<input type="date" value={stichtag} onChange={(e) => setStichtag(e.target.value)} /></label>
-      <div className="duell">
-        <Spieler titel="Ich" wert={ich} setWert={setIch} />
-        <Spieler titel="Kollege" wert={kollege} setWert={setKollege} />
-      </div>
-      <div className="tafel-huelle"><table className="tafel">
-        <thead><tr><th></th><th>Beschäftigungs&shy;wochen</th><th>Wertpunkte</th><th>Quote <span className="nowrap">(WP/<wbr />Woche)</span></th></tr></thead>
-        <tbody>
-          <tr><td>Ich</td><td>{de(q1.wochen)}</td><td>{wpVon(ich)}</td><td>{de(q1.quote, 2)}</td></tr>
-          <tr><td>Kollege</td><td>{de(q2.wochen)}</td><td>{wpVon(kollege)}</td><td>{de(q2.quote, 2)}</td></tr>
-        </tbody>
-      </table></div>
-      <p className="verdikt">
-        {q1.quote >= q2.quote
-          ? 'Gleichgezogen. Der Erfolg „Gleichzieher“ ist beim Ältestenrat zu beantragen.'
-          : `Zum Gleichziehen fehlen ${Math.ceil(fehlend)} WP – das entspricht ${de(fehlend / 100)} Reinen Perfekten Wochen.`}
-      </p>
-    </section>
   );
 }
 
@@ -321,7 +241,7 @@ function Abzeichen({ profile, person, setPerson }) {
 
 function App() {
   // alte Lesezeichen (#spielordnung) landen bei der Satzung
-  const ausHash = () => { const h = location.hash.slice(1) || 'uebersicht'; return h === 'spielordnung' ? 'satzung' : h; };
+  const ausHash = () => { const h = location.hash.slice(1) || 'uebersicht'; return h === 'spielordnung' || h === 'nachschlagewerk' ? 'satzung' : h; };
   const [reiter, setReiter] = useState(ausHash);
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
   useEffect(() => { const h = () => setReiter(ausHash()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
@@ -375,7 +295,6 @@ function App() {
         {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
         {reiter === 'teilnehmer' && <Teilnehmer konto={konto} zuKonto={zuKonto} />}
         {reiter === 'satzung' && <Satzung />}
-        {reiter === 'nachschlagewerk' && <><Wertigkeitstafel /><Quotenrechner /></>}
         {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
         {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}
         {reiter === 'logbuch' && <Logbuch zuKonto={zuKonto} />}
