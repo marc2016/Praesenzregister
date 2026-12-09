@@ -40,7 +40,7 @@ Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
 
 | | |
 | --- | --- |
-| **Logbuch** | Morgens ein Tipp auf „Im Büro einchecken“ oder „Auf Entsendung“. Nicht erfasste Tage gelten als Homeoffice, Feiertage je Bundesland rechnet die App selbst aus. |
+| **Logbuch** | Morgens ein Tipp auf „Im Büro einchecken“ oder „Auf Entsendung“ – oder auf den schwebenden Knopf rechts unten, von jeder Seite aus. Nicht erfasste Tage gelten als Homeoffice, Feiertage je Bundesland rechnet die App selbst aus. |
 | **Jahresübersicht** | Jede Woche des Jahres auf einen Blick: Klasse A, Klasse B, Feiertage, Siegel. Auch für die Kalender der Kolleginnen und Kollegen – und als Animation („Jahr abspielen“). |
 | **Teilnehmer** | Alle Mitglieder in einem Raster, sortiert nach Quote (§ 11), mit Serien, Wertpunkten und Siegeln. |
 | **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche oder einzelne Tage – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a, § 14b). |
@@ -169,6 +169,11 @@ Alle sehen, wer angekündigt hat. Geschafft schaltet „Wort gehalten“ frei, g
 **Beglaubigung (§ 14a):** Unter *Zu beglaubigen* stehen alle noch unbeglaubigten Perfekten Wochen der Kollegen – rückwirkend ohne Frist bis zum Eintritt.
 Eine Bestätigung genügt, Selbstbestätigung ist ausgeschlossen. Ändert jemand einen Tag einer beglaubigten
 Woche, verfällt das Siegel. Bestätigen geht auch im Reiter *Teilnehmer*: Woche antippen → *Bestätigen*. Bestätigungen zählen für den Mini-Erfolg „Kaffeeküchenzeuge“ und in der Rangfolge (§ 12).
+
+**Schnell einbuchen:** Rechts unten schwebt auf jeder Seite ein Knopf „Ins Büro einbuchen“. Ein Tipp trägt den
+heutigen Tag als Bürotag ein; danach zeigt der Knopf „Eingebucht · Im Büro“ (bzw. „Auf Entsendung“) und führt
+ins Logbuch. Am Wochenende, an Feiertagen und ohne Stammdaten ist er ausgeblendet. Knopf und Logbuch bleiben
+gegenseitig auf Stand, und beim Zurückkehren in den Tab lädt der Knopf neu – am nächsten Morgen steht er wieder auf „Einbuchen“.
 
 **Tagesbestätigung (§ 14b):** Unter *Heute im Büro* stehen alle Kollegen, die heute eingecheckt haben – ein Tipp
 bestätigt den Tag (und lässt sich zurücknehmen). Ältere Tage bestätigt man im Reiter *Teilnehmer*: Woche antippen,

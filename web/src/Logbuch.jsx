@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Icon from './Icon.jsx';
 import { MonatsChallenges, NeuVerdient } from './Errungenschaften.jsx';
+import { LOGBUCH_EREIGNIS, meldeLogbuch } from './Einbuchen.jsx';
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -36,11 +37,15 @@ export default function Logbuch({ zuKonto }) {
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
+    // Einbuchen über den schwebenden Knopf: Logbuch zieht nach
+    const vonAussen = (e) => setZ(e.detail);
+    addEventListener(LOGBUCH_EREIGNIS, vonAussen);
+    return () => removeEventListener(LOGBUCH_EREIGNIS, vonAussen);
   }, []);
 
   const sende = async (pfad, daten) => {
     setBeschaeftigt(true); setFehler(null);
-    try { const d = await api(pfad, daten); setZ(d); if (d.neu?.length) setNeu(d.neu); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
+    try { const d = await api(pfad, daten); setZ(d); meldeLogbuch(d); if (d.neu?.length) setNeu(d.neu); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
   };
   const trageEin = (datum, art) => sende('/api/logbuch', { datum, art });
   const kuendigeAn = (an) => sende('/api/logbuch/ankuendigen', { an });

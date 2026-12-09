@@ -16,6 +16,7 @@ import './animationen.css';
 import './icons.css';
 import Icon from './Icon.jsx';
 import { api } from './api.js';
+import Einbuchen from './Einbuchen.jsx';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
@@ -381,6 +382,7 @@ function App() {
         {reiter === 'konto' && <Konto onKonto={kontoGeaendert} />}
         {reiter === 'verwaltung' && konto?.admin && <Verwaltung />}
       </main>
+      {konto && <Einbuchen konto={konto} zuLogbuch={() => setReiter('logbuch')} />}
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
     </>
   );
