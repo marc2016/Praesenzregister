@@ -84,3 +84,6 @@
 
 /* Beglaubigen direkt aus der Wochenakte (§ 14a) */
 .tn-bestaetigen { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+/* Woche mit einzeln bestätigten Tagen (§ 14b), noch nicht beglaubigt */
+.tn-teil { position: absolute; right: 1px; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-hell); box-shadow: 0 0 0 1px var(--navy); }
+.tn-leg-teil { background: var(--gold-hell); border-radius: 50% !important; box-shadow: 0 0 0 1.5px var(--navy); width: 8px !important; height: 8px !important; }

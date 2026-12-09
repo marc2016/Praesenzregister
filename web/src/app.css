@@ -368,3 +368,6 @@ body:has(.einbuchen) footer { padding-bottom: 96px; }
 .tag-wahl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .tag-wahl label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .tag-wahl input[type=date] { font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid var(--linie); border-radius: 6px; background: var(--karte); color: inherit; }
+/* Bestätigter Tag (§ 14b): goldener Rahmen und Siegel in der Ecke */
+.akte-tag.bestaetigt { position: relative; box-shadow: inset 0 0 0 2px var(--gold-hell); }
+.akte-tag .tag-ecke { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; font-size: 10px; }

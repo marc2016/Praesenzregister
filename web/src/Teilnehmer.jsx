@@ -38,6 +38,7 @@ function Zelle({ t, w, aktuell, gewaehlt, onWahl }) {
     <button type="button" className={`tn-zelle w-${wertung(w)}${aktuell ? ' aktuell' : ''}${gewaehlt ? ' gewaehlt' : ''}`}
       data-kw={w.kw} title={text} aria-label={text} aria-pressed={gewaehlt} onClick={() => onWahl(gewaehlt ? null : { id: t.id, kw: w.kw })}>
       {w.beglaubigt && <span className="tn-siegel" aria-hidden="true" />}
+      {!w.beglaubigt && tage > 0 && <span className="tn-teil" aria-hidden="true" />}
       {w.angekuendigt && <span className="tn-angekuendigt" aria-hidden="true" />}
     </button>
   );
@@ -68,7 +69,8 @@ function Wochenakte({ t, w, onSchliessen, onBestaetigen, onTagBestaetigen }) {
           const von = w.tagesbestaetigt?.[d];
           const bestaetigbar = !t.ich && onTagBestaetigen && !von && (s === 'buero' || s === 'entsendung');
           return (
-            <div key={d} className={`akte-tag tag-${s}`}>
+            <div key={d} className={`akte-tag tag-${s}${von ? ' bestaetigt' : ''}`}>
+              {von && <span className="siegel klein tag-ecke" aria-hidden="true"><Icon name="check" /></span>}
               <b>{TAGE[d]}</b>{TAG_TEXT[s]}
               {von && <span className="tag-bestaetigt" title={`Bestätigt von ${von} (§ 14b)`}><Icon name="check" /> {von}</span>}
               {bestaetigbar && (
@@ -222,6 +224,7 @@ export default function Teilnehmer({ konto, zuKonto }) {
           <div className="legende tn-legende">
             {LEGENDE.map(([k, l]) => <span key={k} className="leg"><i className={`w-${k}`} />{l}</span>)}
             <span className="leg"><i className="tn-leg-siegel" />Beglaubigt</span>
+            <span className="leg"><i className="tn-leg-teil" />Tage bestätigt</span>
             <span className="leg"><i className="tn-leg-angekuendigt" />Angekündigt</span>
             <span className="leg"><i className="tn-leg-aktuell" />Aktuelle Woche</span>
           </div>

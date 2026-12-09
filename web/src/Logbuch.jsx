@@ -157,7 +157,8 @@ export default function Logbuch({ zuKonto }) {
       </div>
       <div className="woche-tage">
         {w.tage.map((t, i) => (
-          <div key={t.datum} className={`akte-tag tag-${t.status}`}>
+          <div key={t.datum} className={`akte-tag tag-${t.status}${t.bestaetigtVon ? ' bestaetigt' : ''}`}>
+            {t.bestaetigtVon && <span className="siegel klein tag-ecke" aria-hidden="true"><Icon name="check" /></span>}
             <b>{KURZ[i]} {dm(t.datum)}</b>
             {t.aenderbar ? (
               <select aria-label={`${KURZ[i]} ${dm(t.datum)}`} value={t.status === 'buero' || t.status === 'entsendung' ? t.status : ''}

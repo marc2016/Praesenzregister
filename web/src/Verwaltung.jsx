@@ -152,7 +152,8 @@ export default function Verwaltung() {
               </div>
               <div className="woche-tage">
                 {w.tage.map((t, i) => (
-                  <div key={t.datum} className={`akte-tag tag-${t.status}`}>
+                  <div key={t.datum} className={`akte-tag tag-${t.status}${t.bestaetigtVon ? ' bestaetigt' : ''}`}>
+                    {t.bestaetigtVon && <span className="siegel klein tag-ecke" aria-hidden="true"><Icon name="check" /></span>}
                     <b>{KURZ[i]} {dm(t.datum)}</b>
                     {t.aenderbar ? (
                       <select aria-label={`${KURZ[i]} ${dm(t.datum)}`} value={t.status === 'buero' || t.status === 'entsendung' ? t.status : ''}
@@ -162,6 +163,7 @@ export default function Verwaltung() {
                         <option value="entsendung">Entsendung</option>
                       </select>
                     ) : <span>{t.feiertag || STATUS[t.status]}</span>}
+                    {t.bestaetigtVon && <span className="tag-bestaetigt" title={`Bestätigt von ${t.bestaetigtVon} (§ 14b)`}><Icon name="check" /> {t.bestaetigtVon}</span>}
                   </div>
                 ))}
               </div>

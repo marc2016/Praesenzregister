@@ -149,3 +149,21 @@ test('rückwirkend im Logbuch: zu früheren Tagen blättern und bestätigen', as
   expect(tage.map((t) => t.bestaetigtVon)).toEqual([b.konto.name, b.konto.name]);
   await a.page.close(); await b.page.close();
 });
+
+test('bestätigte Tage sind im Logbuch, in der Wochenakte und im Raster markiert', async ({ browser, baseURL }) => {
+  const [a, b] = await konten(browser, baseURL, 2);
+  await perfekteWoche(a.page, ['2026-12-07', '2026-12-08']);
+  const r = await tagBestaetigen(b.page, a.konto, '2026-12-07');
+  expect(r.status()).toBe(200);
+
+  await a.page.goto('/#logbuch');
+  const tage = a.page.locator('.woche-tage .akte-tag');
+  await expect(tage.nth(0)).toHaveClass(/bestaetigt/);
+  await expect(tage.nth(0).locator('.tag-ecke')).toBeVisible();
+  await expect(tage.nth(1)).not.toHaveClass(/bestaetigt/);
+
+  await b.page.goto('/#teilnehmer');
+  await expect(b.page.locator('.tn-teil').first()).toBeAttached();
+  await expect(b.page.getByText('Tage bestätigt', { exact: true })).toBeVisible();
+  await a.page.close(); await b.page.close();
+});
