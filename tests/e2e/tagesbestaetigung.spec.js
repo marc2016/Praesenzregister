@@ -167,3 +167,38 @@ test('bestätigte Tage sind im Logbuch, in der Wochenakte und im Raster markiert
   await expect(b.page.getByText('Tage bestätigt', { exact: true })).toBeVisible();
   await a.page.close(); await b.page.close();
 });
+
+test('Raster der zu bestätigenden Tage: Woche wählen, Tag bestätigen und zurücknehmen', async ({ browser, baseURL }) => {
+  const [a, b] = await konten(browser, baseURL, 2);
+  await perfekteWoche(a.page, ['2026-11-30', '2026-12-01', '2026-12-07']);
+  await perfekteWoche(a.page, ['2026-12-08'], 'entsendung');
+
+  // API
+  let r = await b.page.request.get('/api/logbuch/raster');
+  expect(r.status()).toBe(200);
+  let d = await r.json();
+  expect(d.montag).toBe('2026-12-07');
+  const zeile = d.mitglieder.find((m) => m.name === a.konto.name);
+  expect(zeile.tage.map((t) => t.art)).toEqual(['buero', 'entsendung', null, null, null]);
+  expect(d.frueherOffen).toBe('2026-11-30');
+  expect((await b.page.request.get('/api/logbuch/raster?montag=2026-12-14')).status()).toBe(400);
+  expect((await b.page.request.get('/api/logbuch/raster?montag=quatsch')).status()).toBe(400);
+
+  // Oberfläche
+  await b.page.goto('/#logbuch');
+  const raster = () => b.page.getByRole('table', { name: /^Zu bestätigende Tage/ });
+  await raster().getByRole('button', { name: `${a.konto.name} Di 08.12. bestätigen` }).click();
+  const zurueck = raster().getByRole('button', { name: `${a.konto.name} Di 08.12.: von dir bestätigt – zurücknehmen` });
+  await expect(zurueck).toBeVisible();
+  await zurueck.click();
+  await expect(raster().getByRole('button', { name: `${a.konto.name} Di 08.12. bestätigen` })).toBeVisible();
+  // Zur früheren Woche mit offenen Tagen springen
+  await b.page.getByRole('button', { name: 'Frühere offene Tage' }).click();
+  await expect(b.page.getByRole('table', { name: 'Zu bestätigende Tage 30.11.2026 bis 04.12.2026' })).toBeVisible();
+  await raster().getByRole('button', { name: `${a.konto.name} Mo 30.11. bestätigen` }).click();
+  await expect(raster().getByRole('img', { name: `${a.konto.name} Mo 30.11.: bestätigt von` }).or(raster().getByRole('button', { name: /Mo 30\.11\.: von dir bestätigt/ }))).toBeVisible();
+  await b.page.getByRole('button', { name: 'Diese Woche' }).click();
+  await expect(b.page.getByRole('button', { name: 'Spätere Woche im Raster' })).toBeDisabled();
+  expect((await zustand(a.page)).wochen.flatMap((w) => w.tage).find((t) => t.datum === '2026-11-30').bestaetigtVon).toBe(b.konto.name);
+  await a.page.close(); await b.page.close();
+});

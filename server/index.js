@@ -98,6 +98,7 @@ const kontoRouten = {
   'POST /api/logbuch/bestaetigen': (req, d) => logbuch.bestaetigen(req, d),
   'POST /api/logbuch/tag-bestaetigen': (req, d) => logbuch.tagBestaetigen(req, d),
   'GET /api/logbuch/anwesend': (req, d, url) => logbuch.anwesend(req, url),
+  'GET /api/logbuch/raster': (req, d, url) => logbuch.raster(req, url),
   // Verwaltung (nur Admins aus ADMIN_EMAILS): 401 ohne Anmeldung, 403 ohne Admin-Recht
   'GET /api/admin/konten': (req) => konten.adminKonten(req),
   'PUT /api/admin/stammdaten': (req, d) => konten.adminStammdaten(req, d),

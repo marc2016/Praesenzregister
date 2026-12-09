@@ -3,6 +3,7 @@ import { api } from './api.js';
 import Icon from './Icon.jsx';
 import { MonatsChallenges, NeuVerdient } from './Errungenschaften.jsx';
 import { LOGBUCH_EREIGNIS, meldeLogbuch } from './Einbuchen.jsx';
+import { kalenderwoche } from '../../shared/logbuch.js';
 
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -30,6 +31,65 @@ export function Urteil({ w }) {
   );
 }
 
+const plus7 = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7 * n); return d.toISOString().slice(0, 10); };
+
+// § 14b: Raster Mitglieder × Arbeitstage einer Woche
+function TageRaster({ r, beschaeftigt, onTag, onWoche }) {
+  const istAktuell = r.montag === r.aktuell;
+  const { kw } = kalenderwoche(r.montag);
+  return (
+    <div className="raster-block">
+      <div className="tag-wahl">
+        <button className="knopf zweit" aria-label="Frühere Woche im Raster" onClick={() => onWoche(plus7(r.montag, -1))} disabled={beschaeftigt}><Icon name="chevron-left" /></button>
+        <strong className="raster-titel">KW {kw} · {dm(r.tage[0])} – {dmy(r.tage[4])}</strong>
+        <button className="knopf zweit" aria-label="Spätere Woche im Raster" onClick={() => onWoche(plus7(r.montag, 1))} disabled={istAktuell || beschaeftigt}><Icon name="chevron-right" /></button>
+        {!istAktuell && <button className="knopf zweit" onClick={() => onWoche(r.aktuell)}>Diese Woche</button>}
+        {r.frueherOffen && <button className="knopf zweit" onClick={() => onWoche(r.frueherOffen)}>Frühere offene Tage</button>}
+      </div>
+      {r.mitglieder.length === 0
+        ? <p className="hinweis">In dieser Woche war niemand sonst im Büro oder auf Entsendung eingetragen.</p>
+        : (
+          <div className="raster-rahmen">
+            <table className="tage-raster" aria-label={`Zu bestätigende Tage ${dmy(r.tage[0])} bis ${dmy(r.tage[4])}`}>
+              <thead><tr><th scope="col">Mitglied</th>{r.tage.map((d, i) => <th key={d} scope="col" className={d === r.heute ? 'heute' : ''}>{KURZ[i]}<small>{dm(d)}</small></th>)}</tr></thead>
+              <tbody>
+                {r.mitglieder.map((m) => (
+                  <tr key={m.benutzer}>
+                    <th scope="row">{m.name}</th>
+                    {m.tage.map((t, i) => {
+                      const k = { ...t, benutzer: m.benutzer, name: m.name };
+                      const wann = `${m.name} ${KURZ[i]} ${dm(t.datum)}`;
+                      if (t.datum > r.heute) return <td key={t.datum} className="zukunft" />;
+                      if (!t.art) return <td key={t.datum} className="leer"><span aria-label={`${wann}: kein Eintrag`}>–</span></td>;
+                      const symbol = <Icon name={t.art === 'buero' ? 'office-building' : 'bag-suitcase'} />;
+                      if (!t.bestaetigtVon) return (
+                        <td key={t.datum}><button className={`raster-feld offen art-${t.art}`} disabled={beschaeftigt} onClick={() => onTag(k)}
+                          aria-label={`${wann} bestätigen`} title={`${t.art === 'buero' ? 'Büro' : 'Entsendung'} – bestätigen`}>{symbol}</button></td>
+                      );
+                      if (t.vonMir) return (
+                        <td key={t.datum}><button className="raster-feld bestaetigt mir" disabled={beschaeftigt} onClick={() => onTag(k, false)}
+                          aria-label={`${wann}: von dir bestätigt – zurücknehmen`} title="Von dir bestätigt – Tipp nimmt zurück"><span className="siegel"><Icon name="check" /></span></button></td>
+                      );
+                      return (
+                        <td key={t.datum}><span className="raster-feld bestaetigt" role="img" aria-label={`${wann}: bestätigt von ${t.bestaetigtVon}`}
+                          title={`Bestätigt von ${t.bestaetigtVon}`}><span className="siegel"><Icon name="check" /></span></span></td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      <div className="legende raster-legende">
+        <span className="leg"><span className="raster-feld offen klein"><Icon name="office-building" /></span>offen – Tipp bestätigt</span>
+        <span className="leg"><span className="siegel klein"><Icon name="check" /></span>bestätigt</span>
+        <span className="leg">– kein Eintrag</span>
+      </div>
+    </div>
+  );
+}
+
 const ZEIGE_ZUERST = 8; // so viele offene Beglaubigungen stehen sofort da
 
 export default function Logbuch({ zuKonto }) {
@@ -42,6 +102,8 @@ export default function Logbuch({ zuKonto }) {
   const [alleZeigen, setAlleZeigen] = useState(false); // lange Beglaubigungsliste aufklappen
   const [tag, setTag] = useState(null); // § 14b: gewählter Tag für „Im Büro“; null = heute
   const [anwesend, setAnwesend] = useState(null); // { datum, liste } für frühere Tage
+  const [rasterMontag, setRasterMontag] = useState(null); // § 14b: Woche im Raster; null = aktuelle
+  const [raster, setRaster] = useState(null);
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
@@ -65,6 +127,13 @@ export default function Logbuch({ zuKonto }) {
     api(`/api/logbuch/anwesend?datum=${tag}`).then((d) => { if (aktuell) setAnwesend(d); }).catch((e) => { if (aktuell) setFehler(e.message); });
     return () => { aktuell = false; };
   }, [tag, z]);
+  // Raster der zu bestätigenden Tage, ebenfalls nach jeder Änderung frisch
+  useEffect(() => {
+    if (!z?.angemeldet || z.stammdatenFehlen) return;
+    let aktuell = true;
+    api(`/api/logbuch/raster${rasterMontag ? `?montag=${rasterMontag}` : ''}`).then((d) => { if (aktuell) setRaster(d); }).catch((e) => { if (aktuell) setFehler(e.message); });
+    return () => { aktuell = false; };
+  }, [rasterMontag, z]);
   const bestaetigeTag = (k, an = true) => sende('/api/logbuch/tag-bestaetigen', { benutzer: k.benutzer, datum: k.datum, an });
 
   const kopf = (
@@ -209,6 +278,11 @@ export default function Logbuch({ zuKonto }) {
           </ul>
         )
         : <p className="hinweis">{istHeute ? 'Heute hat noch niemand sonst eingecheckt.' : `Am ${dmy(tagDatum)} war niemand sonst im Büro oder auf Entsendung eingetragen.`}</p>)}
+
+      <h3>Zu bestätigende Tage <span className="ref">§ 14b</span>{raster?.offen > 0 && <span className="offen-zahl" aria-label={`${raster.offen} offen`}>{raster.offen}</span>}</h3>
+      <p className="hinweis">Alle Büro- und Entsendungstage deiner Kolleginnen und Kollegen in einer Woche. Ein Tipp auf ein offenes Feld bestätigt den Tag; deine eigene Bestätigung nimmst du mit einem Tipp aufs Siegel zurück.</p>
+      {raster && <TageRaster r={raster} beschaeftigt={beschaeftigt} onTag={bestaetigeTag}
+        onWoche={(m) => setRasterMontag(m >= raster.aktuell ? null : m)} />}
 
       <h3>Zu beglaubigen <span className="ref">§ 14a</span></h3>
       <p className="hinweis">Perfekte Wochen von Kolleginnen und Kollegen bestätigen. Eine Bestätigung genügt – die Woche erhält dann das Siegel. Unbeglaubigte Wochen zählen trotzdem voll. Beglaubigen geht jederzeit rückwirkend.</p>

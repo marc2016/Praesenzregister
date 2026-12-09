@@ -155,6 +155,24 @@ export function erstelleLogbuch(datenOrdner, konten) {
     }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
   }
 
+  // § 14b: Raster Mitglieder × Arbeitstage einer Woche; nur Mitglieder mit mindestens einem Eintrag.
+  // frueherOffen: Montag der letzten früheren Woche mit noch unbestätigten Tagen (zum Springen)
+  function rasterWoche(daten, alle, b, montag) {
+    const h = heute();
+    const tage = [0, 1, 2, 3, 4].map((i) => plusTage(montag, i));
+    const andere = new Set(alle.filter((k) => k.id !== b.id).map((k) => k.id));
+    const bestaetigt = new Set(daten.tagesbestaetigungen.map((x) => `${x.benutzerId}|${x.datum}`));
+    const proTag = Object.fromEntries(tage.map((d) => [d, Object.fromEntries(anwesendAm(daten, alle, b, d).map((x) => [x.benutzer, x]))]));
+    const mitglieder = alle.filter((k) => andere.has(k.id)).map((k) => ({
+      benutzer: kurzId(k.id), name: k.name,
+      tage: tage.map((d) => proTag[d][kurzId(k.id)] ?? { datum: d, art: null }),
+    })).filter((m) => m.tage.some((t) => t.art)).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+    const offen = mitglieder.reduce((n, m) => n + m.tage.filter((t) => t.art && !t.bestaetigtVon).length, 0);
+    const frueher = daten.tage.filter((t) => andere.has(t.benutzerId) && t.datum < montag && !bestaetigt.has(`${t.benutzerId}|${t.datum}`))
+      .map((t) => t.datum).sort().at(-1);
+    return { montag, tage, heute: h, aktuell: montagVon(h), mitglieder, offen, frueherOffen: frueher ? montagVon(frueher) : null };
+  }
+
   // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist.
   // eingetragenVon: Konto-ID des Admins, wenn die Verwaltung für jemand anderen einträgt. Liefert den alten Wert.
   function setzeTag(daten, b, datum, art, eingetragenVon = null) {
@@ -229,6 +247,16 @@ export function erstelleLogbuch(datenOrdner, konten) {
       let b;
       try { b = await konten.aktuellerBenutzer(req); } catch { return { daten: { angemeldet: false } }; }
       return { daten: await zustand(b, await lade()) };
+    },
+
+    // § 14b: Raster der Woche ?montag=YYYY-MM-DD (ohne: aktuelle Woche) mit allen zu bestätigenden Tagen
+    async raster(req, url) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const angefragt = url.searchParams.get('montag') || heute();
+      if (!gueltigesDatum(angefragt)) throw fehler(400, 'Ungültiges Datum.');
+      const montag = montagVon(angefragt);
+      if (montag > montagVon(heute())) throw fehler(400, 'Künftige Wochen können noch nicht bestätigt werden.');
+      return { daten: rasterWoche(await lade(), await spieler(), ich, montag) };
     },
 
     // § 14b: Wer war am ?datum=YYYY-MM-DD im Büro oder auf Entsendung? Zum rückwirkenden Bestätigen

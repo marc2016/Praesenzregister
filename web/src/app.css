@@ -371,3 +371,37 @@ body:has(.einbuchen) footer { padding-bottom: 96px; }
 /* Bestätigter Tag (§ 14b): goldener Rahmen und Siegel in der Ecke */
 .akte-tag.bestaetigt { position: relative; box-shadow: inset 0 0 0 2px var(--gold-hell); }
 .akte-tag .tag-ecke { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; font-size: 10px; }
+
+/* § 14b: Raster der zu bestätigenden Tage (Mitglieder × Arbeitstage) */
+.offen-zahl { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 8px; border-radius: 99px; background: var(--gold); color: #fff; font: 700 12px var(--sans); vertical-align: middle; }
+.raster-titel { font-size: 15px; }
+.raster-rahmen { overflow-x: auto; margin: 10px 0; border: 1px solid var(--linie); border-radius: 8px; background: var(--karte); }
+.tage-raster { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tage-raster th, .tage-raster td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--linie); }
+.tage-raster tbody tr:last-child > * { border-bottom: none; }
+.tage-raster thead th { font: 700 13px var(--sans); color: var(--navy); background: var(--papier); }
+.tage-raster thead th small { display: block; font-weight: 500; color: var(--grau); }
+.tage-raster thead th.heute { color: var(--gold); }
+.tage-raster th[scope="row"] { text-align: left; padding-left: 12px; font-weight: 600; white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.tage-raster td.leer { color: var(--grau); }
+.tage-raster td.zukunft { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,.04) 6px 12px); }
+.raster-feld { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; border: 0; padding: 0; font: inherit; color: #fff; }
+.raster-feld.offen { background: #1f6f5c; cursor: pointer; box-shadow: 0 0 0 2px transparent; transition: transform .15s, box-shadow .15s; }
+.raster-feld.offen:hover, .raster-feld.offen:focus-visible { transform: scale(1.08); box-shadow: 0 0 0 2px var(--gold); outline: none; }
+.raster-feld.bestaetigt { background: transparent; box-shadow: inset 0 0 0 2px var(--gold-hell); }
+.raster-feld.bestaetigt.mir { cursor: pointer; }
+.raster-feld.klein { width: 18px; height: 18px; border-radius: 4px; font-size: 11px; }
+.raster-legende { margin-top: 4px; }
+.raster-legende .leg { cursor: default; }
+@media (max-width: 640px) {
+  .tage-raster th[scope="row"] { max-width: 7.5em; padding-left: 8px; font-size: 13px; }
+  .raster-feld { width: 32px; height: 32px; }
+}
+.raster-feld.offen.art-entsendung { background: #2f6fd1; }
+.tage-raster thead th:first-child { text-align: left; padding-left: 12px; }
+@media (max-width: 400px) {
+  .tage-raster th, .tage-raster td { padding: 5px 2px; }
+  .tage-raster th[scope="row"] { max-width: 6em; padding-left: 6px; }
+  .tage-raster thead th:first-child { padding-left: 6px; }
+  .raster-feld { width: 28px; height: 28px; border-radius: 6px; }
+}

@@ -59,6 +59,9 @@ Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
     <td colspan="2"><img src="docs/screenshots/teilnehmer.png" alt="Teilnehmer-Übersicht"><br><sub><b>Teilnehmer</b> – alle Mitglieder, alle Wochen, sortiert nach Quote</sub></td>
   </tr>
   <tr>
+    <td colspan="2"><img src="docs/screenshots/logbuch-raster.png" alt="Raster der zu bestätigenden Tage"><br><sub><b>Zu bestätigende Tage</b> – Mitglieder × Wochentage, ein Tipp bestätigt (§ 14b)</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/satzung.png" alt="Satzung"><br><sub><b>Satzung</b> – mit Präambel und Ältestenrat</sub></td>
     <td width="50%" align="center"><img src="docs/screenshots/abzeichen.png" alt="Abzeichen"><br><sub><b>Abzeichen</b> – zum Einbetten</sub></td>
   </tr>
@@ -146,6 +149,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
 - `POST /api/logbuch/tag-bestaetigen` – `{ benutzer: "<Kurz-ID>", datum: "2026-12-09", an?: false }` einzelnen Büro- oder Entsendungstag
   eines Kollegen bestätigen (§ 14b), auch rückwirkend; `an: false` nimmt die eigene Bestätigung zurück
+- `GET /api/logbuch/raster?montag=2026-12-07` – Raster der Woche: alle anderen Mitglieder mit Eintrag × Mo–Fr, je Tag Art und Bestätigung; `offen` zählt unbestätigte Tage, `frueherOffen` nennt die letzte frühere Woche mit offenen Tagen. Nur angemeldet.
 - `GET /api/logbuch/anwesend?datum=2026-12-07` – wer außer mir an dem Tag im Büro oder auf Entsendung eingetragen war, mit Bestätigungsstand (ohne `datum`: heute). Nur angemeldet.
 - `GET /api/profile` – echte Mitglieder aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
 - `GET /api/konto` – eigenes Konto, mit `admin: true | false` (siehe *Verwaltung (Admin)*)
@@ -178,7 +182,7 @@ gegenseitig auf Stand, und beim Zurückkehren in den Tab lädt der Knopf neu –
 
 **Tagesbestätigung (§ 14b):** Unter *Im Büro* im Logbuch stehen alle Kollegen, die heute eingecheckt haben – ein Tipp
 bestätigt den Tag (und lässt sich zurücknehmen). Mit ‹ › oder dem Datumsfeld blättert man zu früheren Arbeitstagen
-und bestätigt dort rückwirkend. Alternativ im Reiter *Teilnehmer*: Woche antippen, in der Wochenakte beim Tag auf *Bestätigen*. Eine Bestätigung je Tag genügt, eigene Tage sind ausgeschlossen, und
+und bestätigt dort rückwirkend. Den Überblick gibt das Raster *Zu bestätigende Tage*: Mitglieder × Wochentage, offene Tage als Kachel zum Antippen, bestätigte mit Siegel; per ‹ › oder *Frühere offene Tage* geht es zurück. Alternativ im Reiter *Teilnehmer*: Woche antippen, in der Wochenakte beim Tag auf *Bestätigen*. Eine Bestätigung je Tag genügt, eigene Tage sind ausgeschlossen, und
 ändert sich der Eintrag, verfällt die Bestätigung. Sind alle fünf Tage einer Perfekten Woche bestätigt, gilt die Woche
 als beglaubigt (§ 14a) – auch wenn die Tage von verschiedenen Kollegen bestätigt wurden.
 

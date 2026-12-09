@@ -118,6 +118,9 @@ try {
   await foto(desktop.page, 'logbuch', 'logbuch-heute', (p) => p.getByRole('heading', { name: /^Im Büro/ }).evaluate((h) => {
     window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - document.querySelector('.kopf').offsetHeight - 24);
   }));
+  await foto(desktop.page, 'logbuch', 'logbuch-raster', (p) => p.getByRole('heading', { name: /^Zu bestätigende Tage/ }).evaluate((h) => {
+    window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - document.querySelector('.kopf').offsetHeight - 24);
+  }));
   await foto(desktop.page, 'uebersicht', 'jahresuebersicht');
   // Erfolge: ab „Zuletzt verdient“ (Plaketten), knapp unter dem festen Kopf
   await foto(desktop.page, 'erfolge', 'erfolge', (p) => p.getByRole('heading', { name: 'Zuletzt verdient' }).evaluate((h) => {
@@ -137,6 +140,9 @@ try {
 
   const handy = await seite(devices['Pixel 7']);
   await foto(handy.page, 'logbuch', 'handy-logbuch');
+  await foto(handy.page, 'logbuch', 'handy-raster', (p) => p.getByRole('heading', { name: /^Zu bestätigende Tage/ }).evaluate((h) => {
+    window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - document.querySelector('.kopf').offsetHeight - 12);
+  }));
   await foto(handy.page, 'uebersicht', 'handy-jahresuebersicht');
   await handy.ctx.close();
 } finally {
