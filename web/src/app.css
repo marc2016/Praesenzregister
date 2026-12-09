@@ -405,3 +405,9 @@ body:has(.einbuchen) footer { padding-bottom: 96px; }
   .tage-raster thead th:first-child { padding-left: 6px; }
   .raster-feld { width: 28px; height: 28px; border-radius: 6px; }
 }
+/* Eigene Zeile im Raster: nur ansehen */
+.tage-raster tr.ich-zeile > * { background: #fbf4e2; border-bottom: 2px solid var(--gold-hell); }
+.raster-feld.wartet { background: transparent; color: #1f6f5c; box-shadow: inset 0 0 0 2px currentColor; border-style: dashed; }
+.raster-feld.wartet.art-entsendung { color: #2f6fd1; }
+.raster-von { display: block; margin-top: 2px; font-size: 11px; color: var(--grau); max-width: 6em; margin-inline: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .tage-raster tr.ich-zeile > * { background: rgba(243,210,122,.08); } }

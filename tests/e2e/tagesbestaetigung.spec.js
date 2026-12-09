@@ -202,3 +202,21 @@ test('Raster der zu best채tigenden Tage: Woche w채hlen, Tag best채tigen und zur�
   expect((await zustand(a.page)).wochen.flatMap((w) => w.tage).find((t) => t.datum === '2026-11-30').bestaetigtVon).toBe(b.konto.name);
   await a.page.close(); await b.page.close();
 });
+
+test('eigene Zeile im Raster zeigt, wer meine Tage best채tigt hat; Einbuchen-Knopf nennt den Namen', async ({ browser, baseURL }) => {
+  const [a, b] = await konten(browser, baseURL, 2);
+  await perfekteWoche(a.page, ['2026-12-07', '2026-12-08', '2026-12-09']);
+  expect((await tagBestaetigen(b.page, a.konto, '2026-12-07')).status()).toBe(200);
+  expect((await tagBestaetigen(b.page, a.konto, '2026-12-09')).status()).toBe(200);
+
+  const d = await (await a.page.request.get('/api/logbuch/raster')).json();
+  expect(d.ich.tage.map((t) => t.bestaetigtVon ?? null)).toEqual([b.konto.name, null, b.konto.name, null, null]);
+  expect(d.mitglieder.some((m) => m.name === a.konto.name)).toBe(false);
+
+  await a.page.goto('/#logbuch');
+  const raster = a.page.getByRole('table', { name: /^Zu best채tigende Tage/ });
+  await expect(raster.getByRole('img', { name: `Du Mo 07.12.: best채tigt von ${b.konto.name}` })).toBeVisible();
+  await expect(raster.getByRole('img', { name: 'Du Di 08.12.: noch nicht best채tigt' })).toBeVisible();
+  await expect(a.page.getByRole('button', { name: `Heute eingebucht: Im B체ro, best채tigt von ${b.konto.name}. Zum Logbuch` })).toBeVisible();
+  await a.page.close(); await b.page.close();
+});

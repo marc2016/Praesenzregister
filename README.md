@@ -149,7 +149,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `POST /api/logbuch/bestaetigen` – `{ benutzer: "<Kurz-ID>", montag: "2026-11-30" }` Woche eines Kollegen beglaubigen (§ 14a)
 - `POST /api/logbuch/tag-bestaetigen` – `{ benutzer: "<Kurz-ID>", datum: "2026-12-09", an?: false }` einzelnen Büro- oder Entsendungstag
   eines Kollegen bestätigen (§ 14b), auch rückwirkend; `an: false` nimmt die eigene Bestätigung zurück
-- `GET /api/logbuch/raster?montag=2026-12-07` – Raster der Woche: alle anderen Mitglieder mit Eintrag × Mo–Fr, je Tag Art und Bestätigung; `offen` zählt unbestätigte Tage, `frueherOffen` nennt die letzte frühere Woche mit offenen Tagen. Nur angemeldet.
+- `GET /api/logbuch/raster?montag=2026-12-07` – Raster der Woche: alle anderen Mitglieder mit Eintrag × Mo–Fr, je Tag Art und Bestätigung; `offen` zählt unbestätigte Tage, `frueherOffen` nennt die letzte frühere Woche mit offenen Tagen; `ich` zeigt die eigenen Tage mit Bestätigung. Nur angemeldet.
 - `GET /api/logbuch/anwesend?datum=2026-12-07` – wer außer mir an dem Tag im Büro oder auf Entsendung eingetragen war, mit Bestätigungsstand (ohne `datum`: heute). Nur angemeldet.
 - `GET /api/profile` – echte Mitglieder aus dem Logbuch mit Erfolgen, Mini-Erfolgen, Errungenschaften und Titel; `ich` = eigene Kurz-ID. Nur angemeldet.
 - `GET /api/konto` – eigenes Konto, mit `admin: true | false` (siehe *Verwaltung (Admin)*)

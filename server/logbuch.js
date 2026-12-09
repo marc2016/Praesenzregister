@@ -145,8 +145,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
   }
 
   // § 14b: alle anderen Mitglieder mit Eintrag an `datum`, samt Bestätigung des Tages
-  function anwesendAm(daten, alle, b, datum) {
-    const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+  function anwesendAm(daten, alle, b, datum, namen = Object.fromEntries(alle.map((x) => [x.id, x.name]))) {
     return alle.filter((k) => k.id !== b.id).flatMap((k) => {
       const art = daten.tage.find((t) => t.benutzerId === k.id && t.datum === datum)?.art;
       if (!art) return [];
@@ -170,7 +169,10 @@ export function erstelleLogbuch(datenOrdner, konten) {
     const offen = mitglieder.reduce((n, m) => n + m.tage.filter((t) => t.art && !t.bestaetigtVon).length, 0);
     const frueher = daten.tage.filter((t) => andere.has(t.benutzerId) && t.datum < montag && !bestaetigt.has(`${t.benutzerId}|${t.datum}`))
       .map((t) => t.datum).sort().at(-1);
-    return { montag, tage, heute: h, aktuell: montagVon(h), mitglieder, offen, frueherOffen: frueher ? montagVon(frueher) : null };
+    // Eigene Zeile: wer hat meine Tage bestätigt? (nur zum Ansehen)
+    const meine = tage.map((d) => anwesendAm(daten, alle.filter((k) => k.id === b.id), { id: null }, d, Object.fromEntries(alle.map((x) => [x.id, x.name])))[0] ?? { datum: d, art: null });
+    const ich = { benutzer: kurzId(b.id), name: b.name, tage: meine.map(({ vonMir, ...t }) => t) };
+    return { montag, tage, heute: h, aktuell: montagVon(h), ich, mitglieder, offen, frueherOffen: frueher ? montagVon(frueher) : null };
   }
 
   // Eintrag ändern: eine bestehende Beglaubigung der Woche verfällt, weil die Woche nicht mehr die bestätigte ist.

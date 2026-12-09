@@ -23,7 +23,8 @@ export default function Einbuchen({ konto, zuLogbuch }) {
     const laden = () => api('/api/logbuch').then(setZ).catch(() => {});
     const vonAussen = (e) => setZ(e.detail);
     // Beim Zurückkehren in den Tab neu laden – über Nacht wird aus „eingebucht“ wieder „offen“
-    const sichtbar = () => { if (document.visibilityState === 'visible') laden(); };
+    // und das Logbuch gleich mitziehen, damit neue Bestätigungen von Kollegen erscheinen (§ 14b)
+    const sichtbar = () => { if (document.visibilityState === 'visible') api('/api/logbuch').then(meldeLogbuch).catch(() => {}); };
     laden();
     addEventListener(LOGBUCH_EREIGNIS, vonAussen);
     document.addEventListener('visibilitychange', sichtbar);
@@ -36,6 +37,8 @@ export default function Einbuchen({ konto, zuLogbuch }) {
   // Am Wochenende, an Feiertagen und vor dem Eintritt gibt es nichts einzubuchen
   if (!h || h.wochentag > 4 || h.feiertag || h.vorEintritt) return neu.length ? <NeuVerdient liste={neu} onDone={() => setNeu([])} /> : null;
 
+  // § 14b: Hat schon jemand den heutigen Tag bestätigt?
+  const bestaetigt = z.wochen?.flatMap((w) => w.tage).find((t) => t.datum === h.datum)?.bestaetigtVon ?? null;
   const einbuchen = async () => {
     setLaeuft(true); setFehler('');
     try {
@@ -51,9 +54,9 @@ export default function Einbuchen({ konto, zuLogbuch }) {
         {fehler && <div className="einbuchen-fehler" role="alert">{fehler}</div>}
         {h.art ? (
           <button type="button" className={`einbuchen-knopf eingebucht ${h.art}`} onClick={zuLogbuch}
-            aria-label={`Heute eingebucht: ${ART_TEXT[h.art]}. Zum Logbuch`} title="Zum Logbuch">
+            aria-label={`Heute eingebucht: ${ART_TEXT[h.art]}${bestaetigt ? `, bestätigt von ${bestaetigt}` : ''}. Zum Logbuch`} title="Zum Logbuch">
             <span className="einbuchen-symbol"><Icon name="check" /></span>
-            <span className="einbuchen-text"><small>Eingebucht</small>{ART_TEXT[h.art]}</span>
+            <span className="einbuchen-text"><small>{bestaetigt ? `Bestätigt von ${bestaetigt}` : 'Eingebucht'}</small>{ART_TEXT[h.art]}</span>
           </button>
         ) : (
           <button type="button" className="einbuchen-knopf" onClick={einbuchen} disabled={laeuft} aria-label="Heute im Büro einbuchen">

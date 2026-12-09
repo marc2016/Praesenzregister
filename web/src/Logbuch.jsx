@@ -46,13 +46,31 @@ function TageRaster({ r, beschaeftigt, onTag, onWoche }) {
         {!istAktuell && <button className="knopf zweit" onClick={() => onWoche(r.aktuell)}>Diese Woche</button>}
         {r.frueherOffen && <button className="knopf zweit" onClick={() => onWoche(r.frueherOffen)}>Frühere offene Tage</button>}
       </div>
-      {r.mitglieder.length === 0
-        ? <p className="hinweis">In dieser Woche war niemand sonst im Büro oder auf Entsendung eingetragen.</p>
-        : (
+      {r.mitglieder.length === 0 && <p className="hinweis">In dieser Woche war niemand sonst im Büro oder auf Entsendung eingetragen.</p>}
+      {(r.mitglieder.length > 0 || r.ich?.tage.some((t) => t.art)) && (
           <div className="raster-rahmen">
             <table className="tage-raster" aria-label={`Zu bestätigende Tage ${dmy(r.tage[0])} bis ${dmy(r.tage[4])}`}>
               <thead><tr><th scope="col">Mitglied</th>{r.tage.map((d, i) => <th key={d} scope="col" className={d === r.heute ? 'heute' : ''}>{KURZ[i]}<small>{dm(d)}</small></th>)}</tr></thead>
               <tbody>
+                {r.ich && (
+                  <tr className="ich-zeile">
+                    <th scope="row">Du</th>
+                    {r.ich.tage.map((t, i) => {
+                      const wann = `Du ${KURZ[i]} ${dm(t.datum)}`;
+                      if (t.datum > r.heute) return <td key={t.datum} className="zukunft" />;
+                      if (!t.art) return <td key={t.datum} className="leer"><span aria-label={`${wann}: kein Eintrag`}>–</span></td>;
+                      if (!t.bestaetigtVon) return (
+                        <td key={t.datum}><span className={`raster-feld wartet art-${t.art}`} role="img" aria-label={`${wann}: noch nicht bestätigt`}
+                          title="Noch nicht bestätigt"><Icon name={t.art === 'buero' ? 'office-building' : 'bag-suitcase'} /></span></td>
+                      );
+                      return (
+                        <td key={t.datum}><span className="raster-feld bestaetigt" role="img" aria-label={`${wann}: bestätigt von ${t.bestaetigtVon}`}
+                          title={`Bestätigt von ${t.bestaetigtVon}`}><span className="siegel"><Icon name="check" /></span></span>
+                          <small className="raster-von">{t.bestaetigtVon.split(' ')[0]}</small></td>
+                      );
+                    })}
+                  </tr>
+                )}
                 {r.mitglieder.map((m) => (
                   <tr key={m.benutzer}>
                     <th scope="row">{m.name}</th>
@@ -84,6 +102,7 @@ function TageRaster({ r, beschaeftigt, onTag, onWoche }) {
       <div className="legende raster-legende">
         <span className="leg"><span className="raster-feld offen klein"><Icon name="office-building" /></span>offen – Tipp bestätigt</span>
         <span className="leg"><span className="siegel klein"><Icon name="check" /></span>bestätigt</span>
+        <span className="leg"><span className="raster-feld wartet klein"><Icon name="office-building" /></span>eigener Tag, noch offen</span>
         <span className="leg">– kein Eintrag</span>
       </div>
     </div>
@@ -280,7 +299,7 @@ export default function Logbuch({ zuKonto }) {
         : <p className="hinweis">{istHeute ? 'Heute hat noch niemand sonst eingecheckt.' : `Am ${dmy(tagDatum)} war niemand sonst im Büro oder auf Entsendung eingetragen.`}</p>)}
 
       <h3>Zu bestätigende Tage <span className="ref">§ 14b</span>{raster?.offen > 0 && <span className="offen-zahl" aria-label={`${raster.offen} offen`}>{raster.offen}</span>}</h3>
-      <p className="hinweis">Alle Büro- und Entsendungstage deiner Kolleginnen und Kollegen in einer Woche. Ein Tipp auf ein offenes Feld bestätigt den Tag; deine eigene Bestätigung nimmst du mit einem Tipp aufs Siegel zurück.</p>
+      <p className="hinweis">Alle Büro- und Entsendungstage deiner Kolleginnen und Kollegen in einer Woche. Ein Tipp auf ein offenes Feld bestätigt den Tag; deine eigene Bestätigung nimmst du mit einem Tipp aufs Siegel zurück. In der Zeile „Du“ siehst du, wer deine Tage bestätigt hat.</p>
       {raster && <TageRaster r={raster} beschaeftigt={beschaeftigt} onTag={bestaetigeTag}
         onWoche={(m) => setRasterMontag(m >= raster.aktuell ? null : m)} />}
 
