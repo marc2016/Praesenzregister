@@ -37,7 +37,7 @@ export function logoSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Präsenzregister – Die Perfekte Woche">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".45" stop-color="#E0AE3E"/><stop offset="1" stop-color="#9A6B12"/></linearGradient>
-    <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#25386A"/><stop offset="1" stop-color="#0E1630"/></radialGradient>
+    <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2A8A4E"/><stop offset="1" stop-color="#0F3D22"/></radialGradient>
     <path id="oben" d="M 15.4 60 A 44.6 44.6 0 0 1 104.6 60"/>
     <path id="unten" d="M 9.6 60 A 50.4 50.4 0 0 0 110.4 60"/>
   </defs>
