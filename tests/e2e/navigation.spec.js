@@ -119,12 +119,22 @@ async function pruefeAlleReiter(page) {
   await page.goto('/#uebersicht');
   await oeffne(page.locator('.kalender .zelle').nth(200), page.locator('.wochenakte'));
   await pruefeKeinSeitlichesScrollen(page, 'Wochenakte');
+  // Die Erfolge zeigen zuerst Beispielprofile und tauschen sie gegen die Antwort von /api/profile.
+  // Dabei wird die Vitrine neu aufgebaut und eine offene Urkunde verschwindet: erst die Antwort abwarten,
+  // und Öffnen, Prüfen und Schließen zusammen wiederholen, falls der Tausch doch dazwischenkommt.
+  const profile = page.waitForResponse((r) => r.url().endsWith('/api/profile'));
   await page.goto('/#erfolge');
-  await oeffne(page.locator('.errungenschaft').first());
-  await pruefeKeinSeitlichesScrollen(page, 'Urkunde einer Errungenschaft');
-  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
-  await oeffne(page.locator('.erfolg').first());
-  await pruefeKeinSeitlichesScrollen(page, 'Urkunde eines Erfolgs');
+  await (await profile).finished();
+  const urkunde = (ziel, was) => expect(async () => {
+    await ziel.click({ timeout: 2000 });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+    await pruefeKeinSeitlichesScrollen(page, was);
+    await dialog.getByRole('button', { name: 'Schließen' }).click({ timeout: 1000 });
+    await expect(dialog).toBeHidden({ timeout: 1000 });
+  }).toPass();
+  await urkunde(page.locator('.errungenschaft').first(), 'Urkunde einer Errungenschaft');
+  await urkunde(page.locator('.erfolg').first(), 'Urkunde eines Erfolgs');
 }
 
 const LANGER_NAME = 'Maximiliane-Friederike Langnamige-Superkalifragilistisch';
