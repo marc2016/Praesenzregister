@@ -11,3 +11,14 @@ export async function api(pfad, daten, methode = daten === undefined ? 'GET' : '
   if (!r.ok) throw Object.assign(new Error(j.fehler || 'Unbekannter Fehler'), { status: r.status });
   return j;
 }
+
+// Für Anfragen, die bei Live-Aktualisierungen schnell hintereinander starten: Jede Antwort wird übernommen,
+// sofern keine später gestartete schon übernommen wurde. (Frühere Anfragen einfach zu verwerfen hieße,
+// bei ständig neuen Ereignissen nie etwas anzuzeigen.)
+export function neuesteGewinnt() {
+  let gestartet = 0, uebernommen = 0;
+  return (versprechen, uebernehmen) => {
+    const n = ++gestartet;
+    return versprechen.then((d) => { if (n > uebernommen) { uebernommen = n; uebernehmen(d); } });
+  };
+}

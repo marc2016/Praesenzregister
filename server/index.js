@@ -13,6 +13,7 @@ import { abzeichenSvg } from '../shared/abzeichen.js';
 import { erstelleKonten } from './konten.js';
 import { erstelleLogbuch } from './logbuch.js';
 import { rechteAbgeben } from './rechte.js';
+import { erstelleEreignisse } from './ereignisse.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
@@ -20,7 +21,8 @@ const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) :
 const PORT = Number(process.env.PORT) || 3000;
 rechteAbgeben(DATEN_ORDNER); // als root gestartet (Docker): Datenordner an node übergeben, dann als node weiter
 const konten = erstelleKonten(DATEN_ORDNER);
-const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
+const ereignisse = erstelleEreignisse();
+const logbuch = erstelleLogbuch(DATEN_ORDNER, konten, () => ereignisse.melde('logbuch'));
 // Beispielmitglieder und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,
 // und die App verlangt eine Anmeldung.
 const BEISPIELDATEN = process.env.BEISPIELDATEN === '1';
@@ -139,6 +141,15 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end(JSON.stringify({ fehler: e.message }));
       }
+    }
+    // Live-Aktualisierung (Server-Sent Events): angemeldete Seiten erfahren sofort von neuen Einträgen
+    if (req.method === 'GET' && url.pathname === '/api/ereignisse') {
+      try { await konten.aktuellerBenutzer(req); } catch (e) {
+        if (typeof e.code !== 'number') throw e;
+        res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fehler: e.message }));
+      }
+      return ereignisse.abonniere(req, res);
     }
     // GitHub-Anmeldung: Weiterleitungen statt JSON
     if (req.method === 'GET' && (url.pathname === '/api/konto/github' || url.pathname === '/api/konto/github/callback')) {

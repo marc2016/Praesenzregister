@@ -3,8 +3,9 @@
 // Schmale Bildschirme: je Teilnehmer eine Karte mit einer Wochenleiste, die nach Quartalen umbricht –
 // so muss auf dem Handy nichts seitlich gescrollt werden.
 import React, { useEffect, useState } from 'react';
+import { LOGBUCH_EREIGNIS } from './Einbuchen.jsx';
 import Icon from './Icon.jsx';
-import { api } from './api.js';
+import { api, neuesteGewinnt } from './api.js';
 import './teilnehmer.css';
 
 const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -190,10 +191,13 @@ export default function Teilnehmer({ konto, zuKonto }) {
     if (!konto) return;
     let aktuell = true;
     setWahl(null);
-    api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`)
-      .then((d) => { if (aktuell) { setDaten(d); setFehler(''); } })
-      .catch((e) => { if (aktuell) setFehler(e.message); });
-    return () => { aktuell = false; };
+    const hole = neuesteGewinnt();
+    const laden = () => hole(api(`/api/teilnehmer${jahr ? `?jahr=${jahr}` : ''}`), (d) => { if (aktuell) { setDaten(d); setFehler(''); } });
+    laden().catch((e) => { if (aktuell) setFehler(e.message); });
+    // Neuer Logbuch-Stand (eigenes Einbuchen oder live vom Server): still nachladen, Auswahl bleibt
+    const nachziehen = () => laden().catch(() => {});
+    addEventListener(LOGBUCH_EREIGNIS, nachziehen);
+    return () => { aktuell = false; removeEventListener(LOGBUCH_EREIGNIS, nachziehen); };
   }, [konto, jahr]);
 
   if (!konto) return (
