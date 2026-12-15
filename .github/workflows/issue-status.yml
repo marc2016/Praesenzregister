@@ -1,0 +1,39 @@
+name: Issue-Status
+
+# Hält die Status-Labels der Issues und die Status-Spalte des Projekt-Boards im Takt.
+# Einrichtung: Repository-Secret PROJECT_TOKEN (Projects: read and write) und
+# Repository-Variable PROJECT_URL (z. B. https://github.com/users/marc2016/projects/1).
+# Ohne beides pflegt der Workflow nur die Labels und meldet, was fehlt.
+
+on:
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled]
+  pull_request:
+    types: [opened, reopened, edited, ready_for_review, converted_to_draft, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: issue-status-${{ github.event.issue.number || github.event.pull_request.number || 'alle' }}
+  cancel-in-progress: false
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Labels und Board abgleichen
+        run: node .github/scripts/issue-status.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_URL: ${{ vars.PROJECT_URL }}
