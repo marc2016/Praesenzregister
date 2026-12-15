@@ -1,0 +1,31 @@
+name: Aufgabe
+description: Eine Aufgabe für die To-do-Liste
+labels: ["status: open"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nach dem Anlegen bitte noch das passende Bereichs-Label setzen (`area: core`,
+        `area: around` oder `area: release`). Formulare können es nicht aus der Auswahl unten ableiten.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was und warum
+      description: Ein, zwei Sätze, was getan werden soll und warum.
+    validations:
+      required: true
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - "area: core (das Register selbst: Logbuch, Präsenz, Wertung, Satzung)"
+        - "area: around (Konten, Einstellungen, Aussehen, Administration)"
+        - "area: release (CI, Build, Docker, Installation, Prozess)"
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: Plan
+      description: Optional der Name eines Plans im Repo, falls es einen gibt.
