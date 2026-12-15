@@ -56,11 +56,12 @@ export function alleProfile() {
 
 // § 12, § 12a: Die beste Quote trägt den Titel; bei Gleichstand Klasse-A-Wochen, Beglaubigungen, Wertpunkte.
 // nurMitPunkten: ohne eine einzige Wertung im Jahr gibt es keinen Präsenzmeister.
-export function vergebeTitel(profile, { nurMitPunkten = false } = {}) {
+// jahr: abgeschlossenes Jahr – der Titel ist nach § 12c festgeschrieben („Präsenzmeister 2026“).
+export function vergebeTitel(profile, { nurMitPunkten = false, jahr = null } = {}) {
   const kandidaten = profile.filter((p) => !nurMitPunkten || p.quote > 0);
   const spitze = [...kandidaten].sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt || b.statistik.wpGesamt - a.statistik.wpGesamt)[0];
   for (const p of profile) {
-    p.titel = p === spitze ? titel('praesenzmeister', p.geschlecht) : 'Mitglied';
+    p.titel = p !== spitze ? 'Mitglied' : jahr ? `${titel('jahresmeister', p.geschlecht)} ${jahr}` : titel('praesenzmeister', p.geschlecht);
     p.istMeister = p === spitze;
   }
   return profile;

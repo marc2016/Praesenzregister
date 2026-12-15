@@ -70,6 +70,8 @@ const routen = {
     if (jahr === null) return ungueltigesJahr;
     return mitFehlercode(() => logbuch.teilnehmer(req, jahr));
   },
+  // Ehrentafel: Präsenzmeister und Podest je Jahr (§ 12c), nur angemeldet
+  'GET /api/ehrentafel': (req) => mitFehlercode(() => logbuch.ehrentafel(req)),
   // Echte Mitglieder aus dem Logbuch zuerst, danach die Beispielmitglieder
   'GET /api/profile': async (req) => {
     if (!BEISPIELDATEN && !(await angemeldet(req))) return anmeldungNoetig;
