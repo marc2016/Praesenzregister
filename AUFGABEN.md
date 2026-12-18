@@ -1,5 +1,8 @@
 # Aufgaben
 
+> Neue Aufgaben stehen als [GitHub Issues](https://github.com/marc2016/Praesenzregister/issues),
+> siehe [AGENTS.md](AGENTS.md). Diese Datei ist nur noch das Archiv der ersten Runde.
+
 Stand: 08.12.2026 – alle fünf Punkte erledigt.
 
 ## 1. Kein seitliches Scrollen auf kleinen Bildschirmen (erledigt)
