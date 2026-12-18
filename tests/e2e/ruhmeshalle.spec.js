@@ -1,4 +1,4 @@
-// Präsenzmeister der Jahre (§ 12c): abgeschlossene Jahre festgeschrieben, laufendes Jahr vorläufig.
+// Ruhmeshalle (§ 12c): abgeschlossene Jahre festgeschrieben, laufendes Jahr vorläufig.
 // Der Testserver läuft mit HEUTE=2026-12-09; andere Tests legen gleichzeitig Konten an.
 // Eintritt am 15.12.2025 und eine Perfekte Woche in KW 51/2025 ergeben eine Quote (~41), die sonst niemand erreicht.
 import crypto from 'node:crypto';
@@ -15,11 +15,11 @@ async function alsAdmin(page) {
   expect(r.ok(), await r.text()).toBeTruthy();
 }
 
-test.describe('Präsenzmeister der Jahre', () => {
+test.describe('Ruhmeshalle', () => {
   test.skip(({ isMobile }) => isMobile, 'Wertung nur einmal (Desktop), sonst konkurrieren beide Läufe um den Titel 2025');
 
   test('Jahressieger 2025 festgeschrieben, 2026 vorläufig; Ansicht zeigt beides', async ({ page, browser, baseURL }) => {
-    expect((await page.request.get('/api/ehrentafel')).status()).toBe(401);
+    expect((await page.request.get('/api/ruhmeshalle')).status()).toBe(401);
     const name = `Jahresmeisterin ${crypto.randomUUID().slice(0, 6)}`;
     const ich = await neuesKonto(page, { name, geschlecht: 'w', eintritt: '2025-12-15' });
 
@@ -32,7 +32,7 @@ test.describe('Präsenzmeister der Jahre', () => {
     }
     await admin.close();
 
-    const d = await (await page.request.get('/api/ehrentafel')).json();
+    const d = await (await page.request.get('/api/ruhmeshalle')).json();
     expect(d.heute).toBe('2026-12-09');
     expect(d.jahre[0]).toMatchObject({ jahr: 2026, abgeschlossen: false });
     const j2025 = d.jahre.find((j) => j.jahr === 2025);
@@ -48,8 +48,8 @@ test.describe('Präsenzmeister der Jahre', () => {
     expect(t.teilnehmer.find((x) => x.name === name)).toMatchObject({ istMeister: true, titel: 'Präsenzmeisterin 2025' });
 
     await page.goto('/');
-    await oeffneReiter(page, 'Präsenzmeister');
-    await expect(page).toHaveURL(/#meister$/);
+    await oeffneReiter(page, 'Ruhmeshalle');
+    await expect(page).toHaveURL(/#ruhmeshalle$/);
     const karte = page.getByRole('listitem', { name: 'Präsenzmeister 2025' });
     await expect(karte).toContainText('Festgeschrieben');
     await expect(karte).toContainText('Präsenzmeisterin 2025');

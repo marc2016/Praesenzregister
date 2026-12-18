@@ -454,9 +454,9 @@ export function erstelleLogbuch(datenOrdner, konten) {
       };
     },
 
-    // § 12c: Ehrentafel – Präsenzmeister und Podest je Kalenderjahr, neuestes Jahr zuerst.
+    // § 12c: Ruhmeshalle – Präsenzmeister und Podest je Kalenderjahr, neuestes Jahr zuerst.
     // Abgeschlossene Jahre sind festgeschrieben, das laufende Jahr ist vorläufig.
-    async ehrentafel(req) {
+    async ruhmeshalle(req) {
       const ich = await konten.aktuellerBenutzer(req);
       const h = heute();
       const heuteJahr = Number(h.slice(0, 4));

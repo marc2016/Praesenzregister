@@ -8,7 +8,7 @@ import Konto from './Konto.jsx';
 import Logbuch from './Logbuch.jsx';
 import Verwaltung from './Verwaltung.jsx';
 import Teilnehmer from './Teilnehmer.jsx';
-import Praesenzmeister from './Praesenzmeister.jsx';
+import Ruhmeshalle from './Ruhmeshalle.jsx';
 import { alleProfile } from '../../shared/profil.js';
 import { abzeichenSvg } from '../../shared/abzeichen.js';
 import './app.css';
@@ -22,7 +22,7 @@ import Einbuchen from './Einbuchen.jsx';
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
   ['teilnehmer', 'Teilnehmer'],
-  ['meister', 'Präsenzmeister'],
+  ['ruhmeshalle', 'Ruhmeshalle'],
   ['satzung', 'Satzung'],
   ['erfolge', 'Erfolge'],
   ['abzeichen', 'Abzeichen'],
@@ -296,7 +296,7 @@ function App() {
         {(reiter === 'uebersicht' || reiter === 'satzung') && <Ehrentafel demo={demo} profile={profile} />}
         {reiter === 'uebersicht' && <Jahresuebersicht demo={demo} />}
         {reiter === 'teilnehmer' && <Teilnehmer konto={konto} zuKonto={zuKonto} />}
-        {reiter === 'meister' && <Praesenzmeister konto={konto} zuKonto={zuKonto} />}
+        {reiter === 'ruhmeshalle' && <Ruhmeshalle konto={konto} zuKonto={zuKonto} />}
         {reiter === 'satzung' && <Satzung />}
         {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
         {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}

@@ -1,4 +1,4 @@
-/* Präsenzmeister der Jahre (§ 12c): je Jahr eine Karte, Sieger groß, Plätze zwei und drei darunter */
+/* Ruhmeshalle (§ 12c): je Jahr eine Karte, Sieger groß, Plätze zwei und drei darunter */
 .pm-jahre { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 14px; }
 .pm-jahr { border: 1px solid var(--linie); border-radius: 8px; padding: 14px 16px; background: var(--papier); }
 .pm-jahr.fest { border-color: var(--gold); }

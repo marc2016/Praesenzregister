@@ -10,7 +10,7 @@ async function pruefeBereich(page, ueberschrift) {
 const REITER = [
   ['Jahresübersicht', 'uebersicht', /Jahresübersicht 2026/],
   ['Teilnehmer', 'teilnehmer', /Teilnehmer/],
-  ['Präsenzmeister', 'meister', /Präsenzmeister/],
+  ['Ruhmeshalle', 'ruhmeshalle', /Ruhmeshalle/],
   ['Satzung', 'satzung', /Offizielle Satzung der Perfekten Woche/],
   ['Erfolge', 'erfolge', /Amtlicher Erfolgskatalog/],
   ['Abzeichen', 'abzeichen', /Abzeichen/],

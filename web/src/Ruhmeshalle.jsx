@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { api } from './api.js';
 import { EHRENTAFEL, titel } from '../../shared/regelwerk.js';
-import './praesenzmeister.css';
+import './ruhmeshalle.css';
 
-// § 12c: Präsenzmeister des Jahres – je Kalenderjahr der Titelträger mit Podest.
+// § 12c: Ruhmeshalle – Präsenzmeister des Jahres, je Kalenderjahr der Titelträger mit Podest.
 // Abgeschlossene Jahre sind festgeschrieben, das laufende Jahr ist vorläufig.
 const zahl = (x, n = 2) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
 const datum = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -60,25 +60,25 @@ function Werte({ t }) {
   );
 }
 
-export default function Praesenzmeister({ konto, zuKonto }) {
+export default function Ruhmeshalle({ konto, zuKonto }) {
   const [daten, setDaten] = useState(null);
   const [fehler, setFehler] = useState('');
   useEffect(() => {
     if (!konto) return;
-    api('/api/ehrentafel').then(setDaten).catch((e) => setFehler(e.message));
+    api('/api/ruhmeshalle').then(setDaten).catch((e) => setFehler(e.message));
   }, [konto]);
 
   if (!konto) return (
     <section className="blatt">
-      <h2>Präsenzmeister</h2>
-      <p className="hinweis">Die Präsenzmeister der Jahre gibt es nach der Anmeldung.</p>
+      <h2>Ruhmeshalle</h2>
+      <p className="hinweis">Die Ruhmeshalle öffnet nach der Anmeldung.</p>
       <button className="knopf" onClick={zuKonto}>Zum Konto</button>
     </section>
   );
 
   return (
     <section className="blatt praesenzmeister">
-      <h2>Präsenzmeister der Jahre</h2>
+      <h2>Ruhmeshalle</h2>
       <p className="hinweis">
         Am 31. Dezember wird der Titel für das abgelaufene Jahr festgeschrieben (§ 12c), mit den Plätzen zwei und drei.
         Ab dem 1. Januar beginnt die Wertung bei null (§ 4). Maßgeblich ist die Quote nach § 11, bei Gleichstand § 12.

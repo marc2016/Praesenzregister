@@ -43,7 +43,7 @@ Selbst gehostet, ein Docker-Container, die Daten bleiben bei euch.
 | **Logbuch** | Morgens ein Tipp auf „Im Büro einchecken“ oder „Auf Entsendung“ – oder auf den schwebenden Knopf rechts unten, von jeder Seite aus. Nicht erfasste Tage gelten als Homeoffice, Feiertage je Bundesland rechnet die App selbst aus. |
 | **Jahresübersicht** | Jede Woche des Jahres auf einen Blick: Klasse A, Klasse B, Feiertage, Siegel. Auch für die Kalender der Kolleginnen und Kollegen – und als Animation („Jahr abspielen“). |
 | **Teilnehmer** | Alle Mitglieder in einem Raster, sortiert nach Quote (§ 11), mit Serien, Wertpunkten und Siegeln. |
-| **Präsenzmeister** | Ehrentafel je Kalenderjahr: Präsenzmeister des Jahres mit Podest, am 31. Dezember festgeschrieben (§ 12c); das laufende Jahr vorläufig. |
+| **Ruhmeshalle** | Je Kalenderjahr: Präsenzmeister des Jahres mit Podest, am 31. Dezember festgeschrieben (§ 12c); das laufende Jahr vorläufig. |
 | **Beglaubigung** | Kollegen bestätigen deine Perfekte Woche oder einzelne Tage – jederzeit rückwirkend. Die Woche bekommt das Siegel (§ 14a, § 14b). |
 | **Erfolge & Plaketten** | 50 Erfolge, Mini-Erfolge mit Zähler, Monats-Challenges und limitierte Auszeichnungen als echte Plaketten in Bronze, Silber, Gold und Platin. |
 | **Abzeichen** | Dein Stand als SVG unter einer Kurz-URL – zum Einbetten in Wiki, Intranet oder Signatur. |
@@ -140,7 +140,7 @@ Die GitHub-Anmeldung läuft gegen ein nachgebautes GitHub (`tests/e2e/github-att
 - `GET /api/kalender?person=selbst&jahr=2026` – Tagesstatus und Wertung je Kalenderwoche, dazu `jahr` und `jahre` (wählbar: vom Eintritt
   bzw. ersten Eintrag bis heute). `person=selbst` = eigenes Jahr, `person=<Kurz-ID>` = Kalender eines anderen Mitglieds.
   Nur angemeldet (sonst 401), unbekanntes Mitglied 404, ungültiges Jahr 400. Ohne `jahr` gilt das laufende Jahr.
-- `GET /api/ehrentafel` – Präsenzmeister der Jahre (§ 12c, nur angemeldet): `jahre` neuestes zuerst, je Jahr `jahr`, `abgeschlossen` und `podest` (bis zu drei Plätze mit `name`, `titel`, `quote`, `perfekt`, `klasseA`, `wp`).
+- `GET /api/ruhmeshalle` – Ruhmeshalle, Präsenzmeister der Jahre (§ 12c, nur angemeldet): `jahre` neuestes zuerst, je Jahr `jahr`, `abgeschlossen` und `podest` (bis zu drei Plätze mit `name`, `titel`, `quote`, `perfekt`, `klasseA`, `wp`).
 - `GET /api/teilnehmer?jahr=2026` – Übersicht aller Teilnehmer (nur angemeldet, sonst 401): je Mitglied `id`, `name`, `titel`, `istMeister`, `ich`,
   `kennzahlen` (`perfekt`, `klasseA`, `wp`, `quote`, `serie`, `besteSerie`, `beglaubigt`) und `wochen` (je KW `status`
   perfekt/verfehlt/neutral/offen, `klasse`, `wp`, `angekuendigt`, `beglaubigt` = Name oder `null`, `tagesstatus`), sortiert nach Quote (§ 11, § 12).
