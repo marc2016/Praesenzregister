@@ -22,6 +22,7 @@ export const GESCHLECHTER = { m: 'männlich', w: 'weiblich', d: 'divers' };
 // Titel in allen Formen nach § 2a
 export const TITEL = {
   praesenzmeister: { m: 'Amtierender Präsenzmeister', w: 'Amtierende Präsenzmeisterin', d: 'Amtierende:r Präsenzmeister:in' },
+  jahresmeister: { m: 'Präsenzmeister', w: 'Präsenzmeisterin', d: 'Präsenzmeister:in' },
   grossmeister: { m: 'Gründungs-Großmeister', w: 'Gründungs-Großmeisterin', d: 'Gründungs-Großmeister:in' },
 };
 export const titel = (art, geschlecht = 'd') => TITEL[art][geschlecht] ?? TITEL[art].d;
@@ -70,6 +71,7 @@ export const regelwerk = {
         ['§ 11', 'Quote', 'Wer nicht das ganze Jahr im Unternehmen ist, wird anteilig gewertet: Quote = Summe der Wertpunkte geteilt durch die Beschäftigungswochen im Kalenderjahr. So tritt ein Neuzugang ab 1. April fair gegen ein Mitglied an, das seit Januar dabei ist. Gewertet wird bis zum Stichtag, höchstens bis 31. Dezember.'],
         ['§ 12', 'Rangfolge', 'Bei Gleichstand in der Quote entscheidet die Zahl der Wochen der Klasse A, danach die Zahl der beglaubigten Perfekten Wochen (§ 14a), danach die Summe der Wertpunkte.'],
         ['§ 12a', 'Amtierender Präsenzmeister', 'Den Titel – in der Form nach § 2a – trägt das Mitglied mit der besten Quote nach § 11, bei Gleichstand nach § 12. Der Titel wandert: Wer überholt wird, gibt ihn ohne Zeremonie, aber mit Würde ab.'],
+        ['§ 12c', 'Präsenzmeister des Jahres', 'Mit Ablauf des 31. Dezember wird der Titel nach § 12a für das abgelaufene Kalenderjahr festgeschrieben. Wer ihn zu diesem Zeitpunkt trägt, wird als Präsenzmeister des Jahres – in der Form nach § 2a – in die Ruhmeshalle eingetragen, gemeinsam mit den Plätzen zwei und drei. Der Eintrag ist dauerhaft; danach beginnt die Wertung nach § 4 von vorn.'],
         ['§ 12b', 'Gründungs-Großmeister', 'Die Gründer des Präsenzregisters tragen den Ehrentitel Gründungs-Großmeister auf Lebenszeit. Der Titel ist nicht übertragbar, nicht erwerbbar und von jeder Quote unabhängig. Er berechtigt ausdrücklich dazu, beim Mittagessen auf ihn hinzuweisen.'],
         ['§ 13', 'Erfolge', 'Für besondere Leistungen werden Erfolge nach dem amtlichen Erfolgskatalog verliehen. Ein Erfolg gilt dauerhaft und überdauert den Jahreswechsel.'],
         ['§ 13b', 'Mini-Erfolge', 'Zur Hebung der Moral werden innerhalb einer Woche Mini-Erfolge verliehen. Sie zählen ausdrücklich nicht zu den 50 Erfolgen des Katalogs.'],
