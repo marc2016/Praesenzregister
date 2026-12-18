@@ -45,7 +45,7 @@ export const regelwerk = {
       titel: 'Teil I – Begriffsbestimmungen und Wertungszeitraum',
       paragraphen: [
         ['§ 1', 'Perfekte Woche', 'Eine Perfekte Woche liegt vor, wenn ein Mitglied an allen fünf Arbeitstagen einer Kalenderwoche (Montag bis Freitag) im Büro anwesend ist.'],
-        ['§ 2', 'Mitglieder', 'Mitglied ist jede Person, deren Arbeitsvertrag Homeoffice erlaubt. Wer ohnehin jeden Tag ins Büro muss, ist nicht teilnahmeberechtigt; er erbringt keine Leistung, sondern erfüllt eine Pflicht.'],
+        ['§ 2', 'Mitglieder', 'Mitglied kann jeder sein.'],
         ['§ 2a', 'Stammdaten', 'Für jedes Mitglied werden Name, Eintrittsdatum, Geschlecht (männlich, weiblich, divers) und Bundesland erfasst. Titel und Anreden werden in der jeweils passenden Form geführt, etwa Amtierender Präsenzmeister, Amtierende Präsenzmeisterin oder Amtierende:r Präsenzmeister:in. Wo diese Satzung von Mitgliedern spricht, sind alle Geschlechter gemeint.'],
         ['§ 3', 'Anwesenheit', 'Ein Bürotag zählt, wenn das Mitglied den überwiegenden Teil seiner Arbeitszeit vor Ort verbringt. Kurzbesuche zum Kaffeeholen begründen keine Anwesenheit.'],
         ['§ 4', 'Wertungszeitraum', 'Gewertet wird je Kalenderjahr. Mit dem 1. Januar beginnt jedes Mitglied wieder bei null.'],
