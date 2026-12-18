@@ -16,7 +16,7 @@ import './animationen.css';
 import './icons.css';
 import Icon from './Icon.jsx';
 import { api } from './api.js';
-import Einbuchen from './Einbuchen.jsx';
+import Einbuchen, { LOGBUCH_EREIGNIS, useLiveAktualisierung } from './Einbuchen.jsx';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
@@ -259,6 +259,10 @@ function App() {
   const [person, setPerson] = useState('ich');
   const selbstGewaehlt = useRef(false);
   const waehle = (id) => { selbstGewaehlt.current = true; setPerson(id); };
+  // Neuer Logbuch-Stand (eigenes Einbuchen oder live vom Server): Profile und Ehrentafel neu holen
+  const [stand, setStand] = useState(0);
+  useEffect(() => { const h = () => setStand((x) => x + 1); addEventListener(LOGBUCH_EREIGNIS, h); return () => removeEventListener(LOGBUCH_EREIGNIS, h); }, []);
+  useLiveAktualisierung(modus !== null && Boolean(konto));
   const brauchtProfile = ['erfolge', 'abzeichen'].includes(reiter) || (!demo && ['uebersicht', 'satzung'].includes(reiter));
   useEffect(() => {
     if (!modus || !brauchtProfile || (modus === 'echt' && !konto)) return;
@@ -267,7 +271,7 @@ function App() {
       if (d.ich && !selbstGewaehlt.current) setPerson(d.ich);
       else if (!d.profile.some((p) => p.id === person) && d.profile[0]) setPerson(d.profile[0].id);
     }).catch(() => {});
-  }, [reiter, modus, konto]);
+  }, [reiter, modus, konto, stand]);
   // Anmeldung, Abmeldung und GitHub-Rückkehr ohne Stammdaten
   const kontoRef = useRef(konto);
   kontoRef.current = konto;

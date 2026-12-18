@@ -3,6 +3,8 @@ import { demoKalender, DEMO_PERSONEN } from '../../shared/kalender.js';
 import { feiertage, BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';
 import Icon from './Icon.jsx';
+import { LOGBUCH_EREIGNIS } from './Einbuchen.jsx';
+import { neuesteGewinnt } from './api.js';
 
 // Holt Daten vom Server; ohne Server (statische Vorschau) greifen die Beispieldaten.
 const holeJson = (url, ersatz) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject())).catch(ersatz);
@@ -77,13 +79,27 @@ export default function Jahresuebersicht({ demo = true }) {
     setDaten(null); setAuswahl(null); setKopf(null);
     if (!person) return;
     let aktuell = true; // verspätete Antworten einer vorher gewählten Person verwerfen
-    holeJson(`/api/kalender?person=${person}${jahr ? `&jahr=${jahr}` : ''}`, () => (!demo ? null : { beispieldaten: true, jahr: 2026, jahre: [2026], feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })).then((d) => {
+    const hole = neuesteGewinnt(); // erstes Laden und Nachladen: die neueste Antwort zählt
+    hole(holeJson(`/api/kalender?person=${person}${jahr ? `&jahr=${jahr}` : ''}`, () => (!demo ? null : { beispieldaten: true, jahr: 2026, jahre: [2026], feiertage: feiertage(2026, (DEMO_PERSONEN.find((p) => p.id === person) || DEMO_PERSONEN[0]).bundesland), wochen: demoKalender(person, 2026) })), (d) => {
       if (!aktuell || !d) return;
       setDaten({ ...d, wochen: d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus })) });
       setJahre(d.jahre ?? []);
       setLauf((x) => x + 1);
     });
-    return () => { aktuell = false; };
+    // Neuer Logbuch-Stand (eigenes Einbuchen oder live vom Server): Kalender still nachladen,
+    // ohne Auswahl und Abspielen zurückzusetzen
+    const nachziehen = () => {
+      if (demo && !/^(selbst|[0-9a-f]{8})$/.test(person)) return; // Beispielmitglieder ändern sich nicht
+      hole(holeJson(`/api/kalender?person=${person}${jahr ? `&jahr=${jahr}` : ''}`, () => null), (d) => {
+        if (!aktuell || !d?.wochen) return;
+        const wochen = d.wochen.map((w) => ({ ...w, status_tage: w.tagesstatus }));
+        setDaten({ ...d, wochen });
+        setAuswahl((a) => (a ? wochen.find((w) => w.kw === a.kw) ?? null : a));
+        setJahre(d.jahre ?? []);
+      });
+    };
+    addEventListener(LOGBUCH_EREIGNIS, nachziehen);
+    return () => { aktuell = false; removeEventListener(LOGBUCH_EREIGNIS, nachziehen); };
   }, [person, jahr]);
   const personWaehlen = (id) => { setJahr(null); setPerson(id); };
 

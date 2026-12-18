@@ -9,6 +9,31 @@ import { NeuVerdient } from './Errungenschaften.jsx';
 export const LOGBUCH_EREIGNIS = 'logbuch-zustand';
 export const meldeLogbuch = (zustand) => window.dispatchEvent(new CustomEvent(LOGBUCH_EREIGNIS, { detail: zustand }));
 
+// Live-Aktualisierung: Der Server meldet über /api/ereignisse jede Änderung im Logbuch (auch die anderer
+// Mitglieder). Dann wird der eigene Stand neu geholt und als LOGBUCH_EREIGNIS verteilt – Logbuch,
+// Jahresübersicht, Teilnehmer und Ehrentafel ziehen darüber nach, ohne die Seite neu zu laden.
+export function useLiveAktualisierung(aktiv) {
+  useEffect(() => {
+    if (!aktiv || typeof EventSource === 'undefined') return undefined;
+    const quelle = new EventSource('/api/ereignisse');
+    let verbunden = 0;
+    let wartet = null;
+    // Mehrere Änderungen kurz nacheinander (z. B. eine ganze Woche nachgetragen) lösen nur ein Nachladen aus.
+    // Versteckte Tabs laden beim Zurückkehren ohnehin neu.
+    const neuLaden = () => {
+      if (wartet) return;
+      wartet = setTimeout(() => {
+        wartet = null;
+        if (document.visibilityState === 'visible') api('/api/logbuch').then(meldeLogbuch).catch(() => {});
+      }, 300);
+    };
+    // Nach einer Unterbrechung könnte etwas verpasst worden sein
+    quelle.onopen = () => { if (verbunden++ > 0) neuLaden(); };
+    quelle.addEventListener('logbuch', neuLaden);
+    return () => { quelle.close(); clearTimeout(wartet); };
+  }, [aktiv]);
+}
+
 const ART_TEXT = { buero: 'Im Büro', entsendung: 'Auf Entsendung' };
 
 export default function Einbuchen({ konto, zuLogbuch }) {

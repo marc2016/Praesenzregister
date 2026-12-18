@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { api } from './api.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { api, neuesteGewinnt } from './api.js';
 import Icon from './Icon.jsx';
 import { MonatsChallenges, NeuVerdient } from './Errungenschaften.jsx';
 import { LOGBUCH_EREIGNIS, meldeLogbuch } from './Einbuchen.jsx';
@@ -123,6 +123,11 @@ export default function Logbuch({ zuKonto }) {
   const [anwesend, setAnwesend] = useState(null); // { datum, liste } für frühere Tage
   const [rasterMontag, setRasterMontag] = useState(null); // § 14b: Woche im Raster; null = aktuelle
   const [raster, setRaster] = useState(null);
+  // Bei Live-Aktualisierungen starten Anfragen dicht hintereinander: die neueste Antwort zählt
+  const [holeAnwesend] = useState(neuesteGewinnt);
+  const [holeRaster] = useState(neuesteGewinnt);
+  const tagRef = useRef(tag); tagRef.current = tag;
+  const rasterMontagRef = useRef(rasterMontag); rasterMontagRef.current = rasterMontag;
 
   useEffect(() => {
     api('/api/logbuch').then(setZ).catch((e) => { if (e.ohneServer) setOhneServer(true); else setFehler(e.message); });
@@ -142,16 +147,15 @@ export default function Logbuch({ zuKonto }) {
   // Frühere Tage: Liste vom Server holen, nach jeder Änderung (neues z) frisch
   useEffect(() => {
     if (!z?.heute || !tag || tag === z.heute) return;
-    let aktuell = true;
-    api(`/api/logbuch/anwesend?datum=${tag}`).then((d) => { if (aktuell) setAnwesend(d); }).catch((e) => { if (aktuell) setFehler(e.message); });
-    return () => { aktuell = false; };
+    // Die Liste trägt ihr Datum; angezeigt wird sie nur zum gewählten Tag
+    holeAnwesend(api(`/api/logbuch/anwesend?datum=${tag}`), setAnwesend).catch((e) => { if (tagRef.current === tag) setFehler(e.message); });
   }, [tag, z]);
   // Raster der zu bestätigenden Tage, ebenfalls nach jeder Änderung frisch
   useEffect(() => {
     if (!z?.angemeldet || z.stammdatenFehlen) return;
-    let aktuell = true;
-    api(`/api/logbuch/raster${rasterMontag ? `?montag=${rasterMontag}` : ''}`).then((d) => { if (aktuell) setRaster(d); }).catch((e) => { if (aktuell) setFehler(e.message); });
-    return () => { aktuell = false; };
+    const montag = rasterMontag;
+    holeRaster(api(`/api/logbuch/raster${montag ? `?montag=${montag}` : ''}`), (d) => { if (rasterMontagRef.current === montag) setRaster(d); })
+      .catch((e) => { if (rasterMontagRef.current === montag) setFehler(e.message); });
   }, [rasterMontag, z]);
   const bestaetigeTag = (k, an = true) => sende('/api/logbuch/tag-bestaetigen', { benutzer: k.benutzer, datum: k.datum, an });
 
