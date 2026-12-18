@@ -1,0 +1,57 @@
+# Playwright-Tests bei jedem Push auf main und bei jedem Pull Request
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci --no-audit --no-fund
+
+      - name: App bauen
+        run: npm run build
+
+      # web/dist liegt im Repository: es muss zum Quellcode passen
+      - name: Gebaute App ist aktuell
+        run: |
+          if ! git diff --quiet -- web/dist; then
+            echo "::error::web/dist passt nicht zu web/src. Bitte 'npm run build' ausführen und web/dist mit committen."
+            git diff --stat -- web/dist
+            exit 1
+          fi
+
+      - name: Chromium installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests
+        run: npx playwright test --trace off
+
+      - name: Testbericht hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

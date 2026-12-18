@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml"><img src="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml/badge.svg" alt="Docker-Image"></a>
+  <a href="https://github.com/marc2016/Praesenzregister/actions/workflows/tests.yml"><img src="https://github.com/marc2016/Praesenzregister/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/ghcr.io-praesenzregister-14213d?logo=docker&logoColor=white" alt="ghcr.io">
   <img src="https://img.shields.io/badge/amd64%20%7C%20arm64-c9962e" alt="amd64 und arm64">
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten%20im%20Server-0-1f7a3f" alt="Server ohne Abhängigkeiten">
