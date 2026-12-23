@@ -5,7 +5,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pruefeRegistrierung, pruefeAnmeldung, b64url } from './webauthn.js';
-import { erstelleEmail } from './email.js';
+import { erstelleMailserver } from './mailserver.js';
 import { BUNDESLAENDER } from '../shared/feiertage.js';
 
 export function erstelleKonten(datenOrdner) {
@@ -136,12 +136,9 @@ export function erstelleKonten(datenOrdner) {
     api: (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, ''),
   };
   const githubAktiv = Boolean(GH.id && GH.geheim);
-  // „Passwort vergessen?“: Link per E-Mail. Braucht den E-Mail-Versand und ORIGIN – die Adresse im Link darf
-  // nicht aus dem Host-Header kommen, sonst könnte jemand Links auf einen fremden Server verschicken lassen.
-  const email = erstelleEmail();
-  const LINK_BASIS = (process.env.ORIGIN || '').replace(/\/$/, '');
-  const vergessenAktiv = Boolean(email.aktiv && LINK_BASIS);
-  if (email.aktiv && !LINK_BASIS) console.warn('SMTP ist eingerichtet, aber ORIGIN fehlt: „Passwort vergessen?“ bleibt abgeschaltet.');
+  // „Passwort vergessen?“: Link per E-Mail. Braucht den E-Mail-Versand und die Adresse des Registers (Verwaltung
+  // oder ORIGIN) – sie darf nicht aus dem Host-Header kommen, sonst könnte jemand Links auf einen fremden Server verschicken lassen.
+  const mailserver = erstelleMailserver(datenOrdner);
   const LINK_MINUTEN = 60;
   const LINKS_JE_STUNDE = 3;
   const angefordert = new Map(); // Konto-ID -> Zeitpunkte der letzten Links
@@ -160,10 +157,10 @@ export function erstelleKonten(datenOrdner) {
       if (konto) konto.passwortLink = { hash: tokenHash(token), ablauf: Date.now() + LINK_MINUTEN * 60e3 };
     });
     // Das Token steht hinter #, damit es nicht in Server-Protokollen oder Referrern landet
-    await email.sende({
+    await mailserver.sende({
       an: b.email,
       betreff: 'Präsenzregister: Passwort zurücksetzen',
-      text: `Hallo ${b.name},\n\nfür dein Konto im Präsenzregister wurde ein neues Passwort angefordert. Über diesen Link legst du es fest:\n\n${LINK_BASIS}/#passwort=${token}\n\nDer Link gilt ${LINK_MINUTEN} Minuten und nur einmal. Wenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein bisheriges Passwort gilt dann weiter.\n`,
+      text: `Hallo ${b.name},\n\nfür dein Konto im Präsenzregister wurde ein neues Passwort angefordert. Über diesen Link legst du es fest:\n\n${mailserver.adresse()}/#passwort=${token}\n\nDer Link gilt ${LINK_MINUTEN} Minuten und nur einmal. Wenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein bisheriges Passwort gilt dann weiter.\n`,
     });
   }
 
@@ -236,7 +233,7 @@ export function erstelleKonten(datenOrdner) {
     // Link anfordern. Die Antwort kommt sofort und ist immer gleich, damit niemand erfährt, welche Adressen
     // registriert sind – auch nicht über die Dauer oder einen Fehler beim Versand.
     passwortVergessen(d) {
-      if (!vergessenAktiv) throw fehler(404, 'Der E-Mail-Versand ist nicht eingerichtet. Bitte wende dich an die Verwaltung.');
+      if (!mailserver.aktiv()) throw fehler(404, 'Der E-Mail-Versand ist nicht eingerichtet. Bitte wende dich an die Verwaltung.');
       sendeLink(String(d.email || '').trim().toLowerCase()).catch((e) => console.error('Passwort-Link nicht verschickt:', e.message));
       return { daten: { ok: true } };
     },
@@ -262,7 +259,7 @@ export function erstelleKonten(datenOrdner) {
 
     abmelden: () => ({ cookie: abmeldeCookie, daten: { ok: true } }),
 
-    anbieter: () => ({ daten: { github: githubAktiv, passwortVergessen: vergessenAktiv } }),
+    anbieter: () => ({ daten: { github: githubAktiv, passwortVergessen: mailserver.aktiv() } }),
 
     // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
     aktuellerBenutzer: (req) => aktueller(req),
@@ -306,6 +303,19 @@ export function erstelleKonten(datenOrdner) {
       fehlversuche.delete(b.email);
       // Eigenes Passwort zurückgesetzt: mit neuer Sitzung angemeldet bleiben
       return { ...(b.id === a.id ? { cookie: sitzungsCookie(b.id, req) } : {}), daten: { passwort: neu } };
+    },
+
+    // Verwaltung: Mailserver ansehen, eintragen, entfernen und mit einer E-Mail an sich selbst testen
+    async mailserverLesen(req) { await admin(req); return { daten: mailserver.zeige() }; },
+    async mailserverSpeichern(req, d) { await admin(req); await mailserver.speichere(d); return { daten: mailserver.zeige() }; },
+    async mailserverEntfernen(req) { await admin(req); await mailserver.entferne(); return { daten: mailserver.zeige() }; },
+    async mailserverTesten(req) {
+      const a = await admin(req);
+      try {
+        await mailserver.sende({ an: a.email, betreff: 'Präsenzregister: Test-E-Mail', text: `Hallo ${a.name},\n\nder E-Mail-Versand aus dem Präsenzregister funktioniert.\n` });
+        // 400 statt 502: manche Reverse Proxys ersetzen 502-Antworten durch eine eigene Fehlerseite
+      } catch (e) { throw fehler(400, `Test-E-Mail nicht verschickt: ${e.message || e.code}`); }
+      return { daten: { ok: true } };
     },
 
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.

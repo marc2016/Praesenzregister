@@ -5,6 +5,7 @@ import { BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';
 import { api } from './api.js';
 import Icon from './Icon.jsx';
+import Mailserver from './Mailserver.jsx';
 import { Stammdatenfelder } from './Konto.jsx';
 import { Urteil } from './Logbuch.jsx';
 import './verwaltung.css';
@@ -220,6 +221,8 @@ export default function Verwaltung() {
           )}
         </div>
       )}
+
+      <Mailserver />
     </section>
   );
 }

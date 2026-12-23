@@ -1,5 +1,5 @@
 // E-Mail-Versand über einen SMTP-Server – ohne Abhängigkeiten.
-// Aktiv, sobald SMTP_HOST und SMTP_FROM gesetzt sind. Port 465 spricht von Anfang an TLS, alle anderen
+// Die Einstellungen kommen aus server/mailserver.js. Aktiv, sobald SMTP_HOST und SMTP_FROM gesetzt sind. Port 465 spricht von Anfang an TLS, alle anderen
 // Ports wechseln per STARTTLS. Ohne Verschlüsselung wird nur mit SMTP_UNVERSCHLUESSELT=1 gesendet.
 import net from 'node:net';
 import tls from 'node:tls';
