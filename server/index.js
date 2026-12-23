@@ -201,4 +201,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Ruhende Verbindungen länger offen halten als üblich (Node: 5 s). Sonst schließt der Server sie womöglich genau
+// dann, wenn ein Reverse Proxy die nächste Anfrage darüber schickt, und die scheitert (ECONNRESET, 502).
+server.keepAliveTimeout = 75_000;
+server.headersTimeout = 80_000;
 server.listen(PORT, () => console.log(`Perfekte Woche läuft auf http://localhost:${PORT}`));
