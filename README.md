@@ -276,6 +276,10 @@ Zukunft, Wochenenden, Feiertage und Tage vor dem Eintritt. Ändert sich eine beg
 Konten ohne Stammdaten (z. B. nach der GitHub-Anmeldung) sind markiert; ihre Stammdaten lassen sich dort ergänzen,
 danach erscheinen sie im Register.
 
+**Passwort vergessen:** Über *Passwort zurücksetzen* bekommt das gewählte Konto ein zufälliges Passwort. Es wird
+nur einmal angezeigt, der Admin gibt es selbst weiter. Das alte Passwort und alle bestehenden Sitzungen des Kontos
+gelten danach nicht mehr; Passkeys und GitHub-Verknüpfung bleiben. Auch Konten ohne Passwort bekommen so eines.
+
 Nachvollziehbar: Jeder von der Verwaltung gesetzte Tag trägt in `data/logbuch.json` die Konto-ID des Admins
 (`eingetragenVon`), dazu kommt ein Eintrag in `adminProtokoll` (`admin`, `benutzerId`, `datum`, `art`, `vorher`, `zeit`).
 
@@ -285,6 +289,7 @@ API (ohne Anmeldung 401, ohne Admin-Recht 403; schreibende Aufrufe nur vom eigen
 - `GET /api/admin/wochen?benutzer=<Konto-ID>&montag=2026-03-09&wochen=1` – Wochen ab Montag wie im Logbuch, dazu `vorige`/`naechste`, Statistik und Protokoll des Benutzers
 - `POST /api/admin/tag` – `{ benutzer, datum, art: "buero" | "entsendung" | null }`
 - `PUT /api/admin/stammdaten` – `{ benutzer, name, geschlecht, bundesland, eintritt }` (die E-Mail bleibt)
+- `POST /api/admin/passwort` – `{ benutzer }`, Antwort `{ passwort }` mit dem neuen Zufallspasswort (gespeichert wird nur der Hash)
 - `GET /api/admin/protokoll?benutzer=<Konto-ID>` – letzte 50 Einträge, neueste zuerst, mit Namen (`benutzer` optional)
 
 ## Neu
