@@ -104,6 +104,7 @@ const kontoRouten = {
   // Verwaltung (nur Admins aus ADMIN_EMAILS): 401 ohne Anmeldung, 403 ohne Admin-Recht
   'GET /api/admin/konten': (req) => konten.adminKonten(req),
   'PUT /api/admin/stammdaten': (req, d) => konten.adminStammdaten(req, d),
+  'POST /api/admin/passwort': (req, d) => konten.adminPasswort(req, d),
   'GET /api/admin/wochen': (req, d, url) => logbuch.adminWochen(req, url),
   'POST /api/admin/tag': (req, d) => logbuch.adminTag(req, d),
   'GET /api/admin/protokoll': (req, d, url) => logbuch.adminProtokoll(req, url),

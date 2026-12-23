@@ -11,6 +11,12 @@
 .verwaltung-fehlt { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--rot); border: 2px solid var(--rot); border-radius: 4px; padding: 1px 6px; }
 .verwaltung-stamm { margin: 16px 0; padding: 16px; border: 1px solid var(--gold); border-radius: 8px; }
 .verwaltung-stamm h3 { margin-top: 0; }
+.verwaltung-passwort-knopf { margin-top: 10px; }
+.verwaltung-passwort { margin: 16px 0; padding: 16px; border: 1px solid var(--gold); border-radius: 8px; }
+.verwaltung .verwaltung-passwort h3 { margin-top: 0; padding-top: 0; }
+.verwaltung-passwort-zeile { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.verwaltung-passwort code { font-size: 20px; font-weight: 700; user-select: all; overflow-wrap: anywhere; }
+.verwaltung-passwort-zeile + .knopf { margin-top: 14px; }
 .verwaltung-springen { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
 .verwaltung-springen label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: 1 1 160px; }
 .verwaltung-springen input { width: 100%; box-sizing: border-box; }

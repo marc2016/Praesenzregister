@@ -64,15 +64,22 @@ export function erstelleKonten(datenOrdner) {
   }
   const abmeldeCookie = 'pr_sitzung=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
 
-  function benutzerIdAus(req) {
+  // Gültig signierte Sitzung aus dem Cookie: { id, ausgestellt } oder null
+  function sitzungAus(req) {
     const roh = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith('pr_sitzung='));
     if (!roh) return null;
     const [id, ablauf, sig] = roh.slice('pr_sitzung='.length).split('.');
     if (!id || !ablauf || !sig || Number(ablauf) < Date.now()) return null;
     const erwartet = signiere(`${id}.${ablauf}`);
     if (sig.length !== erwartet.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(erwartet))) return null;
-    return id;
+    return { id, ausgestellt: Number(ablauf) - SITZUNG_TAGE * 864e5 };
   }
+  // Konto zur Sitzung. Sitzungen von vor dem letzten Zurücksetzen des Passworts gelten nicht mehr.
+  const kontoZurSitzung = (liste, sitzung) => liste.find((x) => x.id === sitzung?.id && sitzung.ausgestellt >= (x.sitzungenAb || 0));
+
+  // Zufälliges Passwort zum Weitergeben, z. B. „k7mp-x2hd-9wqa-tn4r“: ohne verwechselbare Zeichen (0/o, 1/l/i)
+  const PASSWORT_ZEICHEN = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const zufallsPasswort = () => Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => PASSWORT_ZEICHEN[crypto.randomInt(PASSWORT_ZEICHEN.length)]).join('')).join('-');
 
   // Relying Party: per Umgebung festlegbar, sonst aus dem Host-Header abgeleitet
   function rp(req) {
@@ -143,9 +150,9 @@ export function erstelleKonten(datenOrdner) {
   }
 
   async function aktueller(req) {
-    const id = benutzerIdAus(req);
-    if (!id) throw fehler(401, 'Nicht angemeldet.');
-    const b = (await lade()).find((x) => x.id === id);
+    const sitzung = sitzungAus(req);
+    if (!sitzung) throw fehler(401, 'Nicht angemeldet.');
+    const b = kontoZurSitzung(await lade(), sitzung);
     if (!b) throw fehler(401, 'Nicht angemeldet.');
     return b;
   }
@@ -216,6 +223,24 @@ export function erstelleKonten(datenOrdner) {
       })) };
     },
 
+    // Verwaltung: Passwort auf ein zufälliges setzen. Der Admin gibt es selbst weiter; gespeichert wird nur
+    // der Hash, das Passwort steht also nur in dieser Antwort. Alle bisherigen Sitzungen des Kontos enden.
+    async adminPasswort(req, d) {
+      const a = await admin(req);
+      const neu = zufallsPasswort();
+      const passwort = await hashe(neu);
+      const b = await aendere((liste) => {
+        const konto = liste.find((x) => x.id === d.benutzer);
+        if (!konto) throw fehler(404, 'Konto nicht gefunden.');
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      // Eigenes Passwort zurückgesetzt: mit neuer Sitzung angemeldet bleiben
+      return { ...(b.id === a.id ? { cookie: sitzungsCookie(b.id, req) } : {}), daten: { passwort: neu } };
+    },
+
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
     githubStart(req) {
       if (!githubAktiv) throw fehler(404, 'Anmeldung mit GitHub ist nicht eingerichtet.');
@@ -250,13 +275,13 @@ export function erstelleKonten(datenOrdner) {
         const [gh, emails] = await Promise.all([githubJson(`${GH.api}/user`, auth), githubJson(`${GH.api}/user/emails`, auth)]);
         const bestaetigt = (Array.isArray(emails) ? emails : []).filter((e) => e.verified);
         const email = (bestaetigt.find((e) => e.primary) || bestaetigt[0])?.email?.toLowerCase();
-        const angemeldet = benutzerIdAus(req);
+        const angemeldet = sitzungAus(req);
 
         const b = await aendere((liste) => {
           const verknuepft = liste.find((x) => x.github?.id === gh.id);
           if (angemeldet) {
             // Eingeloggt: GitHub mit dem aktuellen Konto verknüpfen
-            const ich = liste.find((x) => x.id === angemeldet);
+            const ich = kontoZurSitzung(liste, angemeldet);
             if (!ich) throw fehler(401, 'Nicht angemeldet.');
             if (verknuepft && verknuepft.id !== ich.id) throw fehler(409, 'Dieses GitHub-Konto ist bereits mit einem anderen Konto verknüpft.');
             ich.github = { id: gh.id, login: gh.login };
