@@ -161,3 +161,21 @@ test.describe('Passkeys', () => {
     await expect(page.locator('.meldung.fehler')).toHaveText('Vorgang abgebrochen.', { timeout: 10_000 });
   });
 });
+
+test('Passwort im Konto ändern', async ({ page }) => {
+  const d = await registriere(page);
+  await page.getByRole('button', { name: 'Passwort ändern' }).click();
+  const form = page.getByRole('form', { name: 'Passwort ändern' });
+  await form.getByLabel('Bisheriges Passwort').fill('voellig-falsch');
+  await form.getByLabel(/Neues Passwort/).fill('ganz-neues-passwort');
+  await form.getByRole('button', { name: 'Passwort speichern' }).click();
+  await expect(page.locator('.meldung.fehler')).toHaveText('Das bisherige Passwort ist falsch.');
+  await form.getByLabel('Bisheriges Passwort').fill(d.passwort);
+  await form.getByRole('button', { name: 'Passwort speichern' }).click();
+  await expect(page.locator('.meldung.ok')).toContainText('Passwort gespeichert');
+  await expect(form).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await meldeAn(page, d.email, 'ganz-neues-passwort');
+  await expect(page.getByRole('heading', { name: 'Mein Konto' })).toBeVisible();
+});

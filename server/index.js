@@ -90,6 +90,7 @@ const kontoRouten = {
   'POST /api/konto/passwort-neu': (req, d) => konten.passwortNeu(req, d),
   'GET /api/konto': (req) => konten.ich(req),
   'GET /api/konto/anbieter': () => konten.anbieter(),
+  'PUT /api/konto/passwort': (req, d) => konten.passwortAendern(req, d),
   'PUT /api/konto/stammdaten': (req, d) => konten.stammdatenAendern(req, d),
   'POST /api/konto/passkey/optionen-registrieren': (req) => konten.passkeyOptionenRegistrieren(req),
   'POST /api/konto/passkey/registrieren': (req, d) => konten.passkeyRegistrieren(req, d),
@@ -200,4 +201,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Ruhende Verbindungen länger offen halten als üblich (Node: 5 s). Sonst schließt der Server sie womöglich genau
+// dann, wenn ein Reverse Proxy die nächste Anfrage darüber schickt, und die scheitert (ECONNRESET, 502).
+server.keepAliveTimeout = 75_000;
+server.headersTimeout = 80_000;
 server.listen(PORT, () => console.log(`Perfekte Woche läuft auf http://localhost:${PORT}`));

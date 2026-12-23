@@ -346,7 +346,8 @@ Hinter einem Reverse Proxy mit HTTPS `RP_ID`, `ORIGIN` und `COOKIE_SECURE=1` set
 
 Registrierung mit E-Mail und Passwort (scrypt-gehasht), dazu die Stammdaten nach § 2a.
 Nach der Anmeldung lassen sich Passkeys hinterlegen (Face ID, Touch ID, Windows Hello, Sicherheitsschlüssel);
-danach geht die Anmeldung ohne Passwort. Alles ohne zusätzliche Abhängigkeiten.
+danach geht die Anmeldung ohne Passwort. Das eigene Passwort lässt sich im Konto ändern, alle anderen
+Sitzungen enden dabei. Alles ohne zusätzliche Abhängigkeiten.
 
 Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 
