@@ -17,6 +17,8 @@
 .verwaltung-passwort-zeile { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .verwaltung-passwort code { font-size: 20px; font-weight: 700; user-select: all; overflow-wrap: anywhere; }
 .verwaltung-passwort-zeile + .knopf { margin-top: 14px; }
+.verwaltung-mail { margin-top: 24px; }
+.kontoform .verwaltung-haken { display: flex; gap: 8px; align-items: center; }
 .verwaltung-springen { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
 .verwaltung-springen label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: 1 1 160px; }
 .verwaltung-springen input { width: 100%; box-sizing: border-box; }
