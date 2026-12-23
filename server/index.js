@@ -13,6 +13,7 @@ import { abzeichenSvg } from '../shared/abzeichen.js';
 import { erstelleKonten } from './konten.js';
 import { erstelleLogbuch } from './logbuch.js';
 import { rechteAbgeben } from './rechte.js';
+import { erstelleEreignisse } from './ereignisse.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(root, '..', 'web', 'dist');
@@ -20,7 +21,8 @@ const DATEN_ORDNER = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) :
 const PORT = Number(process.env.PORT) || 3000;
 rechteAbgeben(DATEN_ORDNER); // als root gestartet (Docker): Datenordner an node übergeben, dann als node weiter
 const konten = erstelleKonten(DATEN_ORDNER);
-const logbuch = erstelleLogbuch(DATEN_ORDNER, konten);
+const ereignisse = erstelleEreignisse();
+const logbuch = erstelleLogbuch(DATEN_ORDNER, konten, () => ereignisse.melde('logbuch'));
 // Beispielmitglieder und Beispielkalender nur auf Wunsch (Demo, Tests). Sonst gibt es nur echte Daten,
 // und die App verlangt eine Anmeldung.
 const BEISPIELDATEN = process.env.BEISPIELDATEN === '1';
@@ -86,8 +88,11 @@ const kontoRouten = {
   'POST /api/konto/registrieren': (req, d) => konten.registrieren(req, d),
   'POST /api/konto/anmelden': (req, d) => konten.anmelden(req, d),
   'POST /api/konto/abmelden': () => konten.abmelden(),
+  'POST /api/konto/passwort-vergessen': (req, d) => konten.passwortVergessen(d),
+  'POST /api/konto/passwort-neu': (req, d) => konten.passwortNeu(req, d),
   'GET /api/konto': (req) => konten.ich(req),
   'GET /api/konto/anbieter': () => konten.anbieter(),
+  'PUT /api/konto/passwort': (req, d) => konten.passwortAendern(req, d),
   'PUT /api/konto/stammdaten': (req, d) => konten.stammdatenAendern(req, d),
   'POST /api/konto/passkey/optionen-registrieren': (req) => konten.passkeyOptionenRegistrieren(req),
   'POST /api/konto/passkey/registrieren': (req, d) => konten.passkeyRegistrieren(req, d),
@@ -104,6 +109,11 @@ const kontoRouten = {
   // Verwaltung (nur Admins aus ADMIN_EMAILS): 401 ohne Anmeldung, 403 ohne Admin-Recht
   'GET /api/admin/konten': (req) => konten.adminKonten(req),
   'PUT /api/admin/stammdaten': (req, d) => konten.adminStammdaten(req, d),
+  'POST /api/admin/passwort': (req, d) => konten.adminPasswort(req, d),
+  'GET /api/admin/mailserver': (req) => konten.mailserverLesen(req),
+  'PUT /api/admin/mailserver': (req, d) => konten.mailserverSpeichern(req, d),
+  'DELETE /api/admin/mailserver': (req) => konten.mailserverEntfernen(req),
+  'POST /api/admin/mailserver/test': (req) => konten.mailserverTesten(req),
   'GET /api/admin/wochen': (req, d, url) => logbuch.adminWochen(req, url),
   'POST /api/admin/tag': (req, d) => logbuch.adminTag(req, d),
   'GET /api/admin/protokoll': (req, d, url) => logbuch.adminProtokoll(req, url),
@@ -141,6 +151,15 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end(JSON.stringify({ fehler: e.message }));
       }
+    }
+    // Live-Aktualisierung (Server-Sent Events): angemeldete Seiten erfahren sofort von neuen Einträgen
+    if (req.method === 'GET' && url.pathname === '/api/ereignisse') {
+      try { await konten.aktuellerBenutzer(req); } catch (e) {
+        if (typeof e.code !== 'number') throw e;
+        res.writeHead(e.code, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fehler: e.message }));
+      }
+      return ereignisse.abonniere(req, res);
     }
     // GitHub-Anmeldung: Weiterleitungen statt JSON
     if (req.method === 'GET' && (url.pathname === '/api/konto/github' || url.pathname === '/api/konto/github/callback')) {
@@ -184,4 +203,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Ruhende Verbindungen länger offen halten als üblich (Node: 5 s). Sonst schließt der Server sie womöglich genau
+// dann, wenn ein Reverse Proxy die nächste Anfrage darüber schickt, und die scheitert (ECONNRESET, 502).
+server.keepAliveTimeout = 75_000;
+server.headersTimeout = 80_000;
 server.listen(PORT, () => console.log(`Perfekte Woche läuft auf http://localhost:${PORT}`));

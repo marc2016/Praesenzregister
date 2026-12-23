@@ -5,6 +5,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pruefeRegistrierung, pruefeAnmeldung, b64url } from './webauthn.js';
+import { erstelleMailserver } from './mailserver.js';
 import { BUNDESLAENDER } from '../shared/feiertage.js';
 
 export function erstelleKonten(datenOrdner) {
@@ -55,6 +56,15 @@ export function erstelleKonten(datenOrdner) {
     return crypto.timingSafeEqual(ist, Buffer.from(hash, 'hex'));
   }
 
+  // Bremse gegen Durchprobieren: nach fünf Fehlversuchen je Konto zehn Minuten Pause
+  function pruefeSperre(email) {
+    const sperre = fehlversuche.get(email);
+    if (sperre && sperre.anzahl >= 5 && sperre.bis > Date.now()) throw fehler(429, 'Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.');
+  }
+  function zaehleFehlversuch(email) {
+    fehlversuche.set(email, { anzahl: (fehlversuche.get(email)?.anzahl || 0) + 1, bis: Date.now() + 10 * 60e3 });
+  }
+
   const signiere = (wert) => crypto.createHmac('sha256', GEHEIM).update(wert).digest('base64url');
   function sitzungsCookie(benutzerId, req) {
     const ablauf = Date.now() + SITZUNG_TAGE * 864e5;
@@ -64,15 +74,22 @@ export function erstelleKonten(datenOrdner) {
   }
   const abmeldeCookie = 'pr_sitzung=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
 
-  function benutzerIdAus(req) {
+  // Gültig signierte Sitzung aus dem Cookie: { id, ausgestellt } oder null
+  function sitzungAus(req) {
     const roh = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith('pr_sitzung='));
     if (!roh) return null;
     const [id, ablauf, sig] = roh.slice('pr_sitzung='.length).split('.');
     if (!id || !ablauf || !sig || Number(ablauf) < Date.now()) return null;
     const erwartet = signiere(`${id}.${ablauf}`);
     if (sig.length !== erwartet.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(erwartet))) return null;
-    return id;
+    return { id, ausgestellt: Number(ablauf) - SITZUNG_TAGE * 864e5 };
   }
+  // Konto zur Sitzung. Sitzungen von vor dem letzten Zurücksetzen des Passworts gelten nicht mehr.
+  const kontoZurSitzung = (liste, sitzung) => liste.find((x) => x.id === sitzung?.id && sitzung.ausgestellt >= (x.sitzungenAb || 0));
+
+  // Zufälliges Passwort zum Weitergeben, z. B. „k7mp-x2hd-9wqa-tn4r“: ohne verwechselbare Zeichen (0/o, 1/l/i)
+  const PASSWORT_ZEICHEN = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const zufallsPasswort = () => Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => PASSWORT_ZEICHEN[crypto.randomInt(PASSWORT_ZEICHEN.length)]).join('')).join('-');
 
   // Relying Party: per Umgebung festlegbar, sonst aus dem Host-Header abgeleitet
   function rp(req) {
@@ -119,6 +136,34 @@ export function erstelleKonten(datenOrdner) {
     api: (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, ''),
   };
   const githubAktiv = Boolean(GH.id && GH.geheim);
+  // „Passwort vergessen?“: Link per E-Mail. Braucht den E-Mail-Versand und die Adresse des Registers (Verwaltung
+  // oder ORIGIN) – sie darf nicht aus dem Host-Header kommen, sonst könnte jemand Links auf einen fremden Server verschicken lassen.
+  const mailserver = erstelleMailserver(datenOrdner);
+  const LINK_MINUTEN = 60;
+  const LINKS_JE_STUNDE = 3;
+  const angefordert = new Map(); // Konto-ID -> Zeitpunkte der letzten Links
+  const tokenHash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+  const kontoZumLink = (liste, hash) => liste.find((x) => x.passwortLink?.hash === hash && x.passwortLink.ablauf > Date.now());
+
+  async function sendeLink(adresse) {
+    const b = (await lade()).find((x) => x.email === adresse);
+    if (!b) return;
+    const zuletzt = (angefordert.get(b.id) || []).filter((t) => t > Date.now() - 36e5);
+    if (zuletzt.length >= LINKS_JE_STUNDE) return;
+    angefordert.set(b.id, [...zuletzt, Date.now()]);
+    const token = b64url.enc(crypto.randomBytes(32));
+    await aendere((liste) => {
+      const konto = liste.find((x) => x.id === b.id);
+      if (konto) konto.passwortLink = { hash: tokenHash(token), ablauf: Date.now() + LINK_MINUTEN * 60e3 };
+    });
+    // Das Token steht hinter #, damit es nicht in Server-Protokollen oder Referrern landet
+    await mailserver.sende({
+      an: b.email,
+      betreff: 'Präsenzregister: Passwort zurücksetzen',
+      text: `Hallo ${b.name},\n\nfür dein Konto im Präsenzregister wurde ein neues Passwort angefordert. Über diesen Link legst du es fest:\n\n${mailserver.adresse()}/#passwort=${token}\n\nDer Link gilt ${LINK_MINUTEN} Minuten und nur einmal. Wenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein bisheriges Passwort gilt dann weiter.\n`,
+    });
+  }
+
   const OAUTH_COOKIE = 'pr_github';
   const cookieWert = (req, name) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
   const oauthCookie = (wert, req, maxAge) => {
@@ -143,9 +188,9 @@ export function erstelleKonten(datenOrdner) {
   }
 
   async function aktueller(req) {
-    const id = benutzerIdAus(req);
-    if (!id) throw fehler(401, 'Nicht angemeldet.');
-    const b = (await lade()).find((x) => x.id === id);
+    const sitzung = sitzungAus(req);
+    if (!sitzung) throw fehler(401, 'Nicht angemeldet.');
+    const b = kontoZurSitzung(await lade(), sitzung);
     if (!b) throw fehler(401, 'Nicht angemeldet.');
     return b;
   }
@@ -173,23 +218,48 @@ export function erstelleKonten(datenOrdner) {
 
     async anmelden(req, d) {
       const email = String(d.email || '').trim().toLowerCase();
-      const sperre = fehlversuche.get(email);
-      if (sperre && sperre.anzahl >= 5 && sperre.bis > Date.now()) throw fehler(429, 'Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.');
+      pruefeSperre(email);
       const b = (await lade()).find((x) => x.email === email);
       // Konten ohne Passwort (nur GitHub/Passkey) verhalten sich wie eine unbekannte E-Mail
       const ok = b?.passwort ? await vergleiche(String(d.passwort || ''), b.passwort) : (await hashe('blind'), false);
       if (!ok) {
-        const f = fehlversuche.get(email) || { anzahl: 0, bis: 0 };
-        fehlversuche.set(email, { anzahl: f.anzahl + 1, bis: Date.now() + 10 * 60e3 });
+        zaehleFehlversuch(email);
         throw fehler(401, 'E-Mail oder Passwort ist falsch.');
       }
       fehlversuche.delete(email);
       return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
 
+    // Link anfordern. Die Antwort kommt sofort und ist immer gleich, damit niemand erfährt, welche Adressen
+    // registriert sind – auch nicht über die Dauer oder einen Fehler beim Versand.
+    passwortVergessen(d) {
+      if (!mailserver.aktiv()) throw fehler(404, 'Der E-Mail-Versand ist nicht eingerichtet. Bitte wende dich an die Verwaltung.');
+      sendeLink(String(d.email || '').trim().toLowerCase()).catch((e) => console.error('Passwort-Link nicht verschickt:', e.message));
+      return { daten: { ok: true } };
+    },
+
+    // Neues Passwort über den Link setzen und gleich anmelden. Alle bisherigen Sitzungen enden.
+    async passwortNeu(req, d) {
+      const hash = tokenHash(d.token || '');
+      const ungueltig = () => fehler(400, 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.');
+      if (!kontoZumLink(await lade(), hash)) throw ungueltig();
+      if (String(d.passwort || '').length < 10) throw fehler(400, 'Das Passwort braucht mindestens 10 Zeichen.');
+      const passwort = await hashe(d.passwort);
+      const b = await aendere((liste) => {
+        const konto = kontoZumLink(liste, hash);
+        if (!konto) throw ungueltig();
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
+    },
+
     abmelden: () => ({ cookie: abmeldeCookie, daten: { ok: true } }),
 
-    anbieter: () => ({ daten: { github: githubAktiv } }),
+    anbieter: () => ({ daten: { github: githubAktiv, passwortVergessen: mailserver.aktiv() } }),
 
     // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
     aktuellerBenutzer: (req) => aktueller(req),
@@ -214,6 +284,38 @@ export function erstelleKonten(datenOrdner) {
         liste[i] = { ...liste[i], ...stamm, email: liste[i].email };
         return liste[i];
       })) };
+    },
+
+    // Verwaltung: Passwort auf ein zufälliges setzen. Der Admin gibt es selbst weiter; gespeichert wird nur
+    // der Hash, das Passwort steht also nur in dieser Antwort. Alle bisherigen Sitzungen des Kontos enden.
+    async adminPasswort(req, d) {
+      const a = await admin(req);
+      const neu = zufallsPasswort();
+      const passwort = await hashe(neu);
+      const b = await aendere((liste) => {
+        const konto = liste.find((x) => x.id === d.benutzer);
+        if (!konto) throw fehler(404, 'Konto nicht gefunden.');
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      // Eigenes Passwort zurückgesetzt: mit neuer Sitzung angemeldet bleiben
+      return { ...(b.id === a.id ? { cookie: sitzungsCookie(b.id, req) } : {}), daten: { passwort: neu } };
+    },
+
+    // Verwaltung: Mailserver ansehen, eintragen, entfernen und mit einer E-Mail an sich selbst testen
+    async mailserverLesen(req) { await admin(req); return { daten: mailserver.zeige() }; },
+    async mailserverSpeichern(req, d) { await admin(req); await mailserver.speichere(d); return { daten: mailserver.zeige() }; },
+    async mailserverEntfernen(req) { await admin(req); await mailserver.entferne(); return { daten: mailserver.zeige() }; },
+    async mailserverTesten(req) {
+      const a = await admin(req);
+      try {
+        await mailserver.sende({ an: a.email, betreff: 'Präsenzregister: Test-E-Mail', text: `Hallo ${a.name},\n\nder E-Mail-Versand aus dem Präsenzregister funktioniert.\n` });
+        // 400 statt 502: manche Reverse Proxys ersetzen 502-Antworten durch eine eigene Fehlerseite
+      } catch (e) { throw fehler(400, `Test-E-Mail nicht verschickt: ${e.message || e.code}`); }
+      return { daten: { ok: true } };
     },
 
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
@@ -250,13 +352,13 @@ export function erstelleKonten(datenOrdner) {
         const [gh, emails] = await Promise.all([githubJson(`${GH.api}/user`, auth), githubJson(`${GH.api}/user/emails`, auth)]);
         const bestaetigt = (Array.isArray(emails) ? emails : []).filter((e) => e.verified);
         const email = (bestaetigt.find((e) => e.primary) || bestaetigt[0])?.email?.toLowerCase();
-        const angemeldet = benutzerIdAus(req);
+        const angemeldet = sitzungAus(req);
 
         const b = await aendere((liste) => {
           const verknuepft = liste.find((x) => x.github?.id === gh.id);
           if (angemeldet) {
             // Eingeloggt: GitHub mit dem aktuellen Konto verknüpfen
-            const ich = liste.find((x) => x.id === angemeldet);
+            const ich = kontoZurSitzung(liste, angemeldet);
             if (!ich) throw fehler(401, 'Nicht angemeldet.');
             if (verknuepft && verknuepft.id !== ich.id) throw fehler(409, 'Dieses GitHub-Konto ist bereits mit einem anderen Konto verknüpft.');
             ich.github = { id: gh.id, login: gh.login };
@@ -296,6 +398,32 @@ export function erstelleKonten(datenOrdner) {
         liste[i] = { ...liste[i], ...stamm, email: b.email };
         return liste[i];
       })) };
+    },
+
+    // Eigenes Passwort ändern. Konten ohne Passwort (GitHub, Passkey) legen hier eines fest.
+    // Alle anderen Sitzungen enden, diese bekommt ein neues Cookie.
+    async passwortAendern(req, d) {
+      const ich = await aktueller(req);
+      if (ich.passwort) {
+        pruefeSperre(ich.email);
+        if (!(await vergleiche(String(d.alt || ''), ich.passwort))) {
+          zaehleFehlversuch(ich.email);
+          throw fehler(400, 'Das bisherige Passwort ist falsch.');
+        }
+      }
+      if (String(d.neu || '').length < 10) throw fehler(400, 'Das Passwort braucht mindestens 10 Zeichen.');
+      const passwort = await hashe(d.neu);
+      const b = await aendere((liste) => {
+        const konto = liste.find((x) => x.id === ich.id);
+        // Inzwischen zurückgesetzt oder geändert: das geprüfte Passwort gilt nicht mehr
+        if (!konto || konto.passwort !== ich.passwort) throw fehler(409, 'Das Passwort wurde gerade geändert. Bitte neu anmelden.');
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
 
     async passkeyOptionenRegistrieren(req) {

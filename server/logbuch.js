@@ -21,7 +21,8 @@ import { KATALOG, bewerteErrungenschaften, verdienteSchluessel } from '../shared
 export const kurzId = (id) => id.slice(0, 8);
 const PROTOKOLL_ANZEIGE = 50; // so viele Protokolleinträge liefert die Verwaltung höchstens
 
-export function erstelleLogbuch(datenOrdner, konten) {
+// beiAenderung: wird nach jeder gespeicherten Änderung aufgerufen (Live-Aktualisierung der offenen Seiten)
+export function erstelleLogbuch(datenOrdner, konten, beiAenderung = () => {}) {
   const DATEI = path.join(datenOrdner, 'logbuch.json');
   // Leer oder ungültig (z. B. leere Variable in docker compose): Standard 14 Tage
   const gesetzt = Number.parseInt(process.env.NACHTRAGEN_TAGE ?? '', 10);
@@ -44,6 +45,7 @@ export function erstelleLogbuch(datenOrdner, konten) {
       await mkdir(datenOrdner, { recursive: true });
       await writeFile(`${DATEI}.tmp`, JSON.stringify(daten, null, 1));
       await rename(`${DATEI}.tmp`, DATEI);
+      try { beiAenderung(); } catch (e) { console.error(e); }
       return ergebnis;
     });
     kette = lauf.catch(() => {});

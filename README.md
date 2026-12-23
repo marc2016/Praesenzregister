@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml"><img src="https://github.com/marc2016/Praesenzregister/actions/workflows/docker.yml/badge.svg" alt="Docker-Image"></a>
+  <a href="https://github.com/marc2016/Praesenzregister/actions/workflows/tests.yml"><img src="https://github.com/marc2016/Praesenzregister/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/ghcr.io-praesenzregister-14213d?logo=docker&logoColor=white" alt="ghcr.io">
   <img src="https://img.shields.io/badge/amd64%20%7C%20arm64-c9962e" alt="amd64 und arm64">
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten%20im%20Server-0-1f7a3f" alt="Server ohne Abhängigkeiten">
@@ -277,6 +278,10 @@ Zukunft, Wochenenden, Feiertage und Tage vor dem Eintritt. Ändert sich eine beg
 Konten ohne Stammdaten (z. B. nach der GitHub-Anmeldung) sind markiert; ihre Stammdaten lassen sich dort ergänzen,
 danach erscheinen sie im Register.
 
+**Passwort vergessen:** Über *Passwort zurücksetzen* bekommt das gewählte Konto ein zufälliges Passwort. Es wird
+nur einmal angezeigt, der Admin gibt es selbst weiter. Das alte Passwort und alle bestehenden Sitzungen des Kontos
+gelten danach nicht mehr; Passkeys und GitHub-Verknüpfung bleiben. Auch Konten ohne Passwort bekommen so eines.
+
 Nachvollziehbar: Jeder von der Verwaltung gesetzte Tag trägt in `data/logbuch.json` die Konto-ID des Admins
 (`eingetragenVon`), dazu kommt ein Eintrag in `adminProtokoll` (`admin`, `benutzerId`, `datum`, `art`, `vorher`, `zeit`).
 
@@ -286,6 +291,9 @@ API (ohne Anmeldung 401, ohne Admin-Recht 403; schreibende Aufrufe nur vom eigen
 - `GET /api/admin/wochen?benutzer=<Konto-ID>&montag=2026-03-09&wochen=1` – Wochen ab Montag wie im Logbuch, dazu `vorige`/`naechste`, Statistik und Protokoll des Benutzers
 - `POST /api/admin/tag` – `{ benutzer, datum, art: "buero" | "entsendung" | null }`
 - `PUT /api/admin/stammdaten` – `{ benutzer, name, geschlecht, bundesland, eintritt }` (die E-Mail bleibt)
+- `POST /api/admin/passwort` – `{ benutzer }`, Antwort `{ passwort }` mit dem neuen Zufallspasswort (gespeichert wird nur der Hash)
+- `GET`, `PUT`, `DELETE /api/admin/mailserver` – `{ host, port, benutzer, passwort, absender, unverschluesselt, adresse }`; die Antwort enthält statt des Passworts nur `passwortGesetzt`
+- `POST /api/admin/mailserver/test` – Test-E-Mail an die eigene Adresse
 - `GET /api/admin/protokoll?benutzer=<Konto-ID>` – letzte 50 Einträge, neueste zuerst, mit Namen (`benutzer` optional)
 
 ## Neu
@@ -340,7 +348,8 @@ Hinter einem Reverse Proxy mit HTTPS `RP_ID`, `ORIGIN` und `COOKIE_SECURE=1` set
 
 Registrierung mit E-Mail und Passwort (scrypt-gehasht), dazu die Stammdaten nach § 2a.
 Nach der Anmeldung lassen sich Passkeys hinterlegen (Face ID, Touch ID, Windows Hello, Sicherheitsschlüssel);
-danach geht die Anmeldung ohne Passwort. Alles ohne zusätzliche Abhängigkeiten.
+danach geht die Anmeldung ohne Passwort. Das eigene Passwort lässt sich im Konto ändern, alle anderen
+Sitzungen enden dabei. Alles ohne zusätzliche Abhängigkeiten.
 
 Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 
@@ -352,7 +361,31 @@ Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 | `COOKIE_SECURE=1` | Cookie nur über HTTPS senden |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Anmeldung mit GitHub (siehe unten); ohne diese Werte erscheint kein GitHub-Knopf |
 | `ADMIN_EMAILS` | E-Mail-Adressen der Admins, durch Komma getrennt (siehe *Verwaltung (Admin)*) |
+| `SMTP_HOST`, `SMTP_FROM` … | E-Mail-Versand für *Passwort vergessen?* (siehe unten) |
 | `DATA_DIR` | Datenordner (Standard `data/`) |
+
+### Passwort vergessen (E-Mail-Versand)
+
+Mit einem SMTP-Server können Mitglieder ihr Passwort selbst zurücksetzen: *Passwort vergessen?* auf der Anmeldeseite
+schickt einen Link, der 60 Minuten und nur einmal gilt (höchstens drei Links je Konto und Stunde). Mit dem neuen
+Passwort enden alle anderen Sitzungen des Kontos. Ohne SMTP-Server verweist die Anmeldeseite auf die Verwaltung.
+
+**Einrichten in der App:** Admins tragen den Mailserver im Reiter *Verwaltung* unter *E-Mail-Versand* ein und schicken
+sich dort eine Test-E-Mail. Die Angaben samt Passwort liegen in `data/mailserver.json` (nur für den Server lesbar);
+das Passwort zeigt die App nie wieder an.
+
+**Oder über die Umgebung.** Ein Eintrag in der Verwaltung hat Vorrang:
+
+| Variable | Zweck |
+| --- | --- |
+| `SMTP_HOST` | Mailserver, z. B. `smtp.firma.de` |
+| `SMTP_PORT` | `587` mit STARTTLS (Standard) oder `465` mit TLS |
+| `SMTP_USER`, `SMTP_PASSWORD` | Zugangsdaten, falls der Server eine Anmeldung verlangt |
+| `SMTP_FROM` | Absender, z. B. `Präsenzregister <register@firma.de>` |
+| `SMTP_UNVERSCHLUESSELT=1` | ohne Verschlüsselung senden, nur für einen Mailserver im eigenen Netz |
+
+Auf diesem Weg muss auch `ORIGIN` gesetzt sein, denn daraus entsteht der Link. Schlägt der Versand fehl, steht der Grund im
+Protokoll des Servers; die Anmeldeseite verrät nicht, ob es zu einer Adresse ein Konto gibt.
 
 ### Anmeldung mit GitHub
 

@@ -1,10 +1,11 @@
 // Verwaltung (nur Admins aus ADMIN_EMAILS): Konten ansehen, fehlende Stammdaten ergänzen,
-// Tage für andere Mitglieder eintragen – ohne Nachtrag-Grenze, jede Änderung landet im Protokoll.
+// Passwörter zurücksetzen, Tage für andere Mitglieder eintragen – ohne Nachtrag-Grenze, jeder Tag landet im Protokoll.
 import React, { useEffect, useState } from 'react';
 import { BUNDESLAENDER } from '../../shared/feiertage.js';
 import { GESCHLECHTER } from '../../shared/regelwerk.js';
 import { api } from './api.js';
 import Icon from './Icon.jsx';
+import Mailserver from './Mailserver.jsx';
 import { Stammdatenfelder } from './Konto.jsx';
 import { Urteil } from './Logbuch.jsx';
 import './verwaltung.css';
@@ -38,6 +39,47 @@ function StammdatenFormular({ konto, onGespeichert, titel }) {
       {meldung && <p className={`meldung ${meldung.art}`}>{meldung.text}</p>}
       <button className="knopf" disabled={beschaeftigt}>Stammdaten speichern</button>
     </form>
+  );
+}
+
+// Passwort zurücksetzen: erst bestätigen, dann das neue Passwort einmalig anzeigen
+function PasswortZuruecksetzen({ konto }) {
+  const [offen, setOffen] = useState(false);
+  const [passwort, setPasswort] = useState(null);
+  const [fehler, setFehler] = useState(null);
+  const [kopiert, setKopiert] = useState(false);
+  const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const schliessen = () => { setOffen(false); setPasswort(null); setFehler(null); setKopiert(false); };
+  const zuruecksetzen = async () => {
+    setBeschaeftigt(true); setFehler(null);
+    try { setPasswort((await api('/api/admin/passwort', { benutzer: konto.id })).passwort); } catch (e) { setFehler(e.message); } finally { setBeschaeftigt(false); }
+  };
+  const kopieren = () => navigator.clipboard.writeText(passwort).then(() => setKopiert(true)).catch(() => setFehler('Kopieren nicht möglich. Bitte das Passwort von Hand übernehmen.'));
+
+  if (!offen) return <button className="knopf zweit verwaltung-passwort-knopf" onClick={() => setOffen(true)}><Icon name="key-variant" /> Passwort zurücksetzen</button>;
+  return (
+    <section className="verwaltung-passwort" aria-label="Passwort zurücksetzen">
+      <h3>Passwort zurücksetzen</h3>
+      {fehler && <p className="meldung fehler">{fehler}</p>}
+      {passwort ? (
+        <>
+          <p className="hinweis">Neues Passwort für {konto.name}. Es wird nur jetzt angezeigt, bitte gib es selbst weiter. Unter „Konto“ kann {konto.name} es danach ändern.</p>
+          <div className="verwaltung-passwort-zeile">
+            <code>{passwort}</code>
+            {navigator.clipboard && <button className="knopf zweit" onClick={kopieren}>{kopiert ? 'Kopiert' : 'Kopieren'}</button>}
+          </div>
+          <button className="knopf" onClick={schliessen}>Fertig</button>
+        </>
+      ) : (
+        <>
+          <p className="hinweis">{konto.name} bekommt ein zufälliges Passwort. Das bisherige gilt dann nicht mehr, und das Konto wird auf allen Geräten abgemeldet. Passkeys und GitHub bleiben.</p>
+          <div className="verwaltung-passwort-zeile">
+            <button className="knopf" onClick={zuruecksetzen} disabled={beschaeftigt}>Neues Passwort erzeugen</button>
+            <button className="knopf zweit" onClick={schliessen} disabled={beschaeftigt}>Abbrechen</button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -97,7 +139,7 @@ export default function Verwaltung() {
   return (
     <section className="blatt verwaltung">
       {kopf}
-      <p className="hinweis">Tage für andere eintragen, auch weiter zurück als die Nachtrag-Frist. Jede Änderung wird mit deinem Namen protokolliert.</p>
+      <p className="hinweis">Tage für andere eintragen, auch weiter zurück als die Nachtrag-Frist. Jeder geänderte Tag wird mit deinem Namen protokolliert.</p>
 
       <label className="verwaltung-auswahl">Benutzer
         <select value={gewaehlt} onChange={(e) => waehle(e.target.value)}>
@@ -123,6 +165,8 @@ export default function Verwaltung() {
             </div>
             {vollstaendig && !bearbeiten && <button className="knopf zweit" onClick={() => setBearbeiten(true)}>Bearbeiten</button>}
           </div>
+
+          <PasswortZuruecksetzen key={konto.id} konto={konto} />
 
           {(!vollstaendig || bearbeiten) && (
             <StammdatenFormular key={`${konto.id}-${vollstaendig}`} konto={konto} onGespeichert={gespeichert} titel={vollstaendig ? 'Stammdaten ändern' : 'Stammdaten ergänzen'} />
@@ -177,6 +221,8 @@ export default function Verwaltung() {
           )}
         </div>
       )}
+
+      <Mailserver />
     </section>
   );
 }

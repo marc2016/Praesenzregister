@@ -17,7 +17,7 @@ import './animationen.css';
 import './icons.css';
 import Icon from './Icon.jsx';
 import { api } from './api.js';
-import Einbuchen from './Einbuchen.jsx';
+import Einbuchen, { LOGBUCH_EREIGNIS, useLiveAktualisierung } from './Einbuchen.jsx';
 
 const REITER = [
   ['uebersicht', 'Jahresübersicht'],
@@ -243,10 +243,13 @@ function Abzeichen({ profile, person, setPerson }) {
 
 function App() {
   // alte Lesezeichen (#spielordnung) landen bei der Satzung
-  const ausHash = () => { const h = location.hash.slice(1) || 'uebersicht'; return h === 'spielordnung' || h === 'nachschlagewerk' ? 'satzung' : h; };
+  const ausHash = () => { const h = location.hash.slice(1) || 'uebersicht'; if (h.startsWith('passwort=')) return 'konto'; return h === 'spielordnung' || h === 'nachschlagewerk' ? 'satzung' : h; };
+  // Link aus der E-Mail „Passwort zurücksetzen“ (#passwort=<token>): führt zum Konto, das Token verschwindet aus der Adresse
+  const tokenAusHash = () => location.hash.match(/^#passwort=([\w-]+)$/)?.[1] ?? null;
+  const [passwortToken, setPasswortToken] = useState(tokenAusHash);
   const [reiter, setReiter] = useState(ausHash);
   useEffect(() => { history.replaceState(null, '', `#${reiter}`); window.scrollTo(0, 0); }, [reiter]);
-  useEffect(() => { const h = () => setReiter(ausHash()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
+  useEffect(() => { const h = () => { const t = tokenAusHash(); setReiter(ausHash()); if (t) { setPasswortToken(t); history.replaceState(null, '', '#konto'); } }; addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
   // Modus: 'echt' = nur echte Daten, Anmeldung nötig; 'demo' = Beispielmitglieder, nur für die Tests (BEISPIELDATEN=1)
   const [modus, setModus] = useState(null);
   const [konto, setKonto] = useState(undefined); // undefined = unbekannt, null = Gast
@@ -261,6 +264,10 @@ function App() {
   const [person, setPerson] = useState('ich');
   const selbstGewaehlt = useRef(false);
   const waehle = (id) => { selbstGewaehlt.current = true; setPerson(id); };
+  // Neuer Logbuch-Stand (eigenes Einbuchen oder live vom Server): Profile und Ehrentafel neu holen
+  const [stand, setStand] = useState(0);
+  useEffect(() => { const h = () => setStand((x) => x + 1); addEventListener(LOGBUCH_EREIGNIS, h); return () => removeEventListener(LOGBUCH_EREIGNIS, h); }, []);
+  useLiveAktualisierung(modus !== null && Boolean(konto));
   const brauchtProfile = ['erfolge', 'abzeichen'].includes(reiter) || (!demo && ['uebersicht', 'satzung'].includes(reiter));
   useEffect(() => {
     if (!modus || !brauchtProfile || (modus === 'echt' && !konto)) return;
@@ -269,7 +276,7 @@ function App() {
       if (d.ich && !selbstGewaehlt.current) setPerson(d.ich);
       else if (!d.profile.some((p) => p.id === person) && d.profile[0]) setPerson(d.profile[0].id);
     }).catch(() => {});
-  }, [reiter, modus, konto]);
+  }, [reiter, modus, konto, stand]);
   // Anmeldung, Abmeldung und GitHub-Rückkehr ohne Stammdaten
   const kontoRef = useRef(konto);
   kontoRef.current = konto;
@@ -284,7 +291,7 @@ function App() {
   if (modus === 'echt' && !konto) return (
     <>
       <Kopf />
-      <main><Konto onKonto={kontoGeaendert} anmeldeseite /></main>
+      <main><Konto onKonto={kontoGeaendert} anmeldeseite passwortToken={passwortToken} onTokenErledigt={() => setPasswortToken(null)} /></main>
       <footer>Präsenzregister · Änderungen beschließt der Ältestenrat (§ 18)</footer>
     </>
   );
@@ -301,7 +308,7 @@ function App() {
         {reiter === 'erfolge' && (profile.length ? <Erfolge profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Amtlicher Erfolgskatalog" zuKonto={zuKonto} />)}
         {reiter === 'abzeichen' && (profile.length ? <Abzeichen profile={profile} person={person} setPerson={waehle} /> : <KeineProfile titel="Abzeichen" zuKonto={zuKonto} />)}
         {reiter === 'logbuch' && <Logbuch zuKonto={zuKonto} />}
-        {reiter === 'konto' && <Konto onKonto={kontoGeaendert} />}
+        {reiter === 'konto' && <Konto onKonto={kontoGeaendert} passwortToken={passwortToken} onTokenErledigt={() => setPasswortToken(null)} />}
         {reiter === 'verwaltung' && konto?.admin && <Verwaltung />}
       </main>
       {konto && <Einbuchen konto={konto} zuLogbuch={() => setReiter('logbuch')} />}

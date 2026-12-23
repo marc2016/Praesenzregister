@@ -61,6 +61,7 @@ test.describe('Admin-API', () => {
       r.get('/api/admin/protokoll'),
       r.post('/api/admin/tag', { data: { benutzer: 'x', datum: '2026-12-01', art: 'buero' } }),
       r.put('/api/admin/stammdaten', { data: { benutzer: 'x', name: 'Neu' } }),
+      r.post('/api/admin/passwort', { data: { benutzer: 'x' } }),
     ];
     for (const r of await Promise.all(aufrufe(request))) expect(r.status(), r.url()).toBe(401);
     await neuesKonto(page);
@@ -211,6 +212,49 @@ test.describe('Admin-API', () => {
     expect((await tagSetzen(admin, g.konto.id, '2026-02-03', 'buero')).ok()).toBeTruthy();
     await Promise.all([gh.close(), admin.close()]);
   });
+
+  test('Passwort zurücksetzen: neues gilt, altes und bestehende Sitzungen nicht mehr', async ({ browser, baseURL, request }) => {
+    const nutzer = await browser.newPage({ baseURL });
+    const n = await neuesKonto(nutzer);
+    const unbeteiligt = await browser.newPage({ baseURL });
+    await neuesKonto(unbeteiligt);
+    const admin = await browser.newPage({ baseURL });
+    await alsAdmin(admin);
+    const anmelden = (passwort) => request.post('/api/konto/anmelden', { data: { email: n.email, passwort } });
+    // Nach fünf Fehlversuchen ist die Anmeldung gesperrt; das Zurücksetzen hebt die Sperre auf
+    for (let i = 0; i < 5; i++) expect((await anmelden('falsch-geraten')).status()).toBe(401);
+    expect((await anmelden(n.passwort)).status()).toBe(429);
+
+    const r = await admin.request.post('/api/admin/passwort', { data: { benutzer: n.id } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    expect(r.headers()['set-cookie']).toBeUndefined();
+    const { passwort } = await r.json();
+    expect(passwort).toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/);
+
+    expect((await nutzer.request.get('/api/konto')).status()).toBe(401);
+    expect((await unbeteiligt.request.get('/api/konto')).status()).toBe(200);
+    expect((await admin.request.get('/api/konto')).status()).toBe(200);
+    expect((await anmelden(n.passwort)).status()).toBe(401);
+    expect((await anmelden(passwort)).status()).toBe(200);
+    expect((await request.get('/api/konto')).status()).toBe(200);
+
+    // Jedes Mal ein anderes; unbekanntes Konto 404
+    const zweites = await (await admin.request.post('/api/admin/passwort', { data: { benutzer: n.id } })).json();
+    expect(zweites.passwort).not.toBe(passwort);
+    expect((await admin.request.post('/api/admin/passwort', { data: { benutzer: 'gibt-es-nicht' } })).status()).toBe(404);
+    await Promise.all([nutzer.close(), unbeteiligt.close(), admin.close()]);
+  });
+
+  test('Passwort eines reinen GitHub-Kontos setzen', async ({ browser, baseURL, request }) => {
+    const gh = await browser.newPage({ baseURL });
+    const g = await githubKonto(gh);
+    const admin = await browser.newPage({ baseURL });
+    await alsAdmin(admin);
+    const { passwort } = await (await admin.request.post('/api/admin/passwort', { data: { benutzer: g.konto.id } })).json();
+    const r = await request.post('/api/konto/anmelden', { data: { email: g.email, passwort } });
+    expect(await r.json()).toMatchObject({ id: g.konto.id, hatPasswort: true, github: { login: g.login } });
+    await Promise.all([gh.close(), admin.close()]);
+  });
 });
 
 test('GitHub-Anmeldung mit Admin-E-Mail ist Admin', async ({ page }) => {
@@ -220,6 +264,36 @@ test('GitHub-Anmeldung mit Admin-E-Mail ist Admin', async ({ page }) => {
 });
 
 test.describe('Verwaltung in der Oberfläche', () => {
+  test('Passwort zurücksetzen und damit anmelden', async ({ page, browser, baseURL }) => {
+    const nutzer = await browser.newPage({ baseURL });
+    const n = await neuesKonto(nutzer);
+    await alsAdmin(page);
+    await page.goto('/#verwaltung');
+    const auswahl = page.getByRole('combobox', { name: 'Benutzer' });
+    await auswahl.selectOption(n.id);
+    await page.getByRole('button', { name: 'Passwort zurücksetzen' }).click();
+    const bereich = page.getByRole('region', { name: 'Passwort zurücksetzen' });
+    await expect(bereich).toContainText(n.name);
+    // Abbrechen ändert nichts
+    await bereich.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(bereich).toHaveCount(0);
+    expect((await nutzer.request.get('/api/konto')).status()).toBe(200);
+
+    await page.getByRole('button', { name: 'Passwort zurücksetzen' }).click();
+    await bereich.getByRole('button', { name: 'Neues Passwort erzeugen' }).click();
+    const passwort = await bereich.locator('code').innerText();
+    await bereich.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByText(passwort)).toHaveCount(0);
+
+    await nutzer.goto('/#konto');
+    const form = nutzer.locator('form.kontoform');
+    await form.getByLabel('E-Mail').fill(n.email);
+    await form.getByLabel('Passwort').fill(passwort);
+    await form.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(nutzer.getByRole('heading', { name: 'Mein Konto' })).toBeVisible();
+    await nutzer.close();
+  });
+
   test('Reiter nur für Admins sichtbar', async ({ page, browser, baseURL }) => {
     await neuesKonto(page);
     await page.goto('/#logbuch');

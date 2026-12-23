@@ -242,6 +242,8 @@ body { background: var(--papier); }
 .kontoform label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
 .kontoform input, .kontoform select { font: inherit; padding: 9px 10px; border: 1px solid #cfc6b0; border-radius: 4px; background: #fff; }
 .kontoform .knopf { padding: 11px; font-size: 15px; }
+.textknopf { background: none; border: 0; padding: 8px 0; margin-top: 8px; font: 600 14px var(--sans); color: inherit; text-decoration: underline; cursor: pointer; justify-self: start; }
+.passwort-hilfe { margin-top: 12px; }
 .passkey-knopf { width: 100%; padding: 12px; font-size: 15px; background: linear-gradient(135deg, #1b2a52, #14213d); border: 1px solid var(--gold); }
 .trenner { display: flex; align-items: center; gap: 10px; color: var(--grau); font-size: 13px; margin: 16px 0; }
 .trenner::before, .trenner::after { content: ''; flex: 1; border-top: 1px solid var(--linie); }

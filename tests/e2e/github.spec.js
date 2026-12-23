@@ -60,6 +60,13 @@ test('GitHub-Konto ohne Passwort: Passwort-Anmeldung schlägt fehl', async ({ pa
   const r = await request.post('/api/konto/anmelden', { data: { email: gh.email, passwort: 'irgendwas-langes' } });
   expect(r.status()).toBe(401);
   expect((await (await page.request.get('/api/konto')).json()).hatPasswort).toBe(false);
+
+  // Im Konto ein Passwort festlegen, danach klappt es
+  await page.getByRole('button', { name: 'Passwort festlegen' }).click();
+  await page.getByLabel(/Neues Passwort/).fill('ganz-neues-passwort');
+  await page.getByRole('button', { name: 'Passwort speichern' }).click();
+  await expect(page.getByRole('button', { name: 'Passwort ändern' })).toBeVisible();
+  expect((await request.post('/api/konto/anmelden', { data: { email: gh.email, passwort: 'ganz-neues-passwort' } })).status()).toBe(200);
 });
 
 test('bestehendes Konto mit gleicher bestätigter E-Mail wird verknüpft', async ({ page, request }) => {
@@ -141,7 +148,7 @@ test.describe('GitHub-API ohne Browser', () => {
     expect(ziel.searchParams.get('scope')).toBe('read:user user:email');
     const state = ziel.searchParams.get('state');
     expect(r.headers()['set-cookie']).toContain(`pr_github=${state}; HttpOnly; SameSite=Lax; Path=/api/konto/github; Max-Age=600`);
-    expect((await (await request.get('/api/konto/anbieter')).json())).toEqual({ github: true });
+    expect((await (await request.get('/api/konto/anbieter')).json())).toMatchObject({ github: true });
   });
 
   test('Rückkehr ohne passenden state wird abgewiesen (CSRF)', async ({ playwright, baseURL }) => {
