@@ -356,7 +356,25 @@ Daten: `data/benutzer.json`. Sitzungen: signiertes HttpOnly-Cookie (30 Tage).
 | `COOKIE_SECURE=1` | Cookie nur über HTTPS senden |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Anmeldung mit GitHub (siehe unten); ohne diese Werte erscheint kein GitHub-Knopf |
 | `ADMIN_EMAILS` | E-Mail-Adressen der Admins, durch Komma getrennt (siehe *Verwaltung (Admin)*) |
+| `SMTP_HOST`, `SMTP_FROM` … | E-Mail-Versand für *Passwort vergessen?* (siehe unten) |
 | `DATA_DIR` | Datenordner (Standard `data/`) |
+
+### Passwort vergessen (E-Mail-Versand)
+
+Mit einem SMTP-Server können Mitglieder ihr Passwort selbst zurücksetzen: *Passwort vergessen?* auf der Anmeldeseite
+schickt einen Link, der 60 Minuten und nur einmal gilt (höchstens drei Links je Konto und Stunde). Mit dem neuen
+Passwort enden alle anderen Sitzungen des Kontos. Ohne SMTP-Server verweist die Anmeldeseite auf die Verwaltung.
+
+| Variable | Zweck |
+| --- | --- |
+| `SMTP_HOST` | Mailserver, z. B. `smtp.firma.de` |
+| `SMTP_PORT` | `587` mit STARTTLS (Standard) oder `465` mit TLS |
+| `SMTP_USER`, `SMTP_PASSWORD` | Zugangsdaten, falls der Server eine Anmeldung verlangt |
+| `SMTP_FROM` | Absender, z. B. `Präsenzregister <register@firma.de>` |
+| `SMTP_UNVERSCHLUESSELT=1` | ohne Verschlüsselung senden, nur für einen Mailserver im eigenen Netz |
+
+Zusätzlich muss `ORIGIN` gesetzt sein, denn daraus entsteht der Link. Schlägt der Versand fehl, steht der Grund im
+Protokoll des Servers; die Anmeldeseite verrät nicht, ob es zu einer Adresse ein Konto gibt.
 
 ### Anmeldung mit GitHub
 

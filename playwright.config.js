@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = Number(process.env.TEST_PORT) || 3100;
 const GITHUB_PORT = PORT + 1;
 const MONTAG_PORT = PORT + 2; // zweiter Server, an dem "heute" ein Montag ist (Ankündigung § 15)
+const SMTP_PORT = PORT + 3; // Mailserver-Attrappe, empfangene E-Mails per HTTP auf SMTP_PORT + 1
 const DATA_DIR = process.env.TEST_DATA_DIR || 'test-results/.daten';
 
 export default defineConfig({
@@ -22,9 +23,14 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobil', use: { ...devices['Pixel 7'] }, testIgnore: /api|konto-api|parallel/ },
+    { name: 'mobil', use: { ...devices['Pixel 7'] }, testIgnore: /api|konto-api|email-api|parallel/ },
   ],
   webServer: [{
+    command: `node tests/e2e/smtp-attrappe.js ${SMTP_PORT} ${SMTP_PORT + 1}`,
+    port: SMTP_PORT + 1,
+    reuseExistingServer: false,
+    stdout: 'ignore',
+  }, {
     command: `node tests/e2e/github-attrappe.js ${GITHUB_PORT}`,
     port: GITHUB_PORT,
     reuseExistingServer: false,
@@ -38,6 +44,7 @@ export default defineConfig({
       GITHUB_CLIENT_ID: 'test-client', GITHUB_CLIENT_SECRET: 'test-geheim',
       // Admins für die Verwaltung (tests/e2e/verwaltung.spec.js); octo-admin nur über GitHub
       ADMIN_EMAILS: 'admin@beispiel.de, Chefin@Beispiel.de ,octo-admin@beispiel.de',
+      ORIGIN: `http://localhost:${PORT}`, SMTP_HOST: 'localhost', SMTP_PORT: String(SMTP_PORT), SMTP_FROM: 'Präsenzregister <register@beispiel.de>', SMTP_UNVERSCHLUESSELT: '1',
       GITHUB_URL: `http://localhost:${GITHUB_PORT}`, GITHUB_API_URL: `http://localhost:${GITHUB_PORT}/api`,
     },
     stdout: 'ignore',

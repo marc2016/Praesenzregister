@@ -44,14 +44,16 @@ export function Stammdatenfelder({ werte, setze }) {
 }
 
 // onKonto: meldet der App jede An- und Abmeldung (Konto oder null)
-export default function Konto({ onKonto, anmeldeseite = false }) {
+// passwortToken: aus dem Link „Passwort zurücksetzen“; onTokenErledigt, sobald er benutzt oder verworfen ist
+export default function Konto({ onKonto, anmeldeseite = false, passwortToken = null, onTokenErledigt }) {
   const [zustand, setZustand] = useState('laden'); // laden | ohneServer | gast | angemeldet
   const [konto, setKonto] = useState(null);
-  const [modus, setModus] = useState('anmelden');
+  const [modus, setModus] = useState('anmelden'); // anmelden | registrieren | vergessen
   const [meldung, setMeldung] = useState(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [form, setForm] = useState({ email: '', passwort: '', name: '', geschlecht: '', bundesland: '', eintritt: '' });
-  const [anbieter, setAnbieter] = useState({ github: false });
+  const [anbieter, setAnbieter] = useState({ github: false, passwortVergessen: false });
+  const [neuesPasswort, setNeuesPasswort] = useState('');
   const [stamm, setStamm] = useState(null);
 
   useEffect(() => {
@@ -86,6 +88,16 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
 
   const registrieren = (e) => { e.preventDefault(); ausfuehren(() => api('/api/konto/registrieren', form), 'Willkommen im Präsenzregister! Jetzt noch einen Passkey hinterlegen?'); };
   const anmelden = (e) => { e.preventDefault(); ausfuehren(() => api('/api/konto/anmelden', { email: form.email, passwort: form.passwort })); };
+  const linkAnfordern = (e) => { e.preventDefault(); ausfuehren(async () => { await api('/api/konto/passwort-vergessen', { email: form.email }); }, 'Falls es ein Konto mit dieser Adresse gibt, ist ein Link unterwegs. Er gilt 60 Minuten. Schau auch im Spam-Ordner nach.'); };
+  const passwortSetzen = (e) => {
+    e.preventDefault();
+    ausfuehren(async () => {
+      const k = await api('/api/konto/passwort-neu', { token: passwortToken, passwort: neuesPasswort });
+      setNeuesPasswort(''); onTokenErledigt?.();
+      return k;
+    }, 'Neues Passwort gespeichert. Du bist angemeldet.');
+  };
+  const neuerLink = () => { setMeldung(null); setNeuesPasswort(''); setModus('vergessen'); onTokenErledigt?.(); };
   const abmelden = () => ausfuehren(async () => { await api('/api/konto/abmelden', {}); setKonto(null); setZustand('gast'); setModus('anmelden'); setForm({ ...form, passwort: '' }); });
 
   const passkeyAnmelden = () => ausfuehren(async () => {
@@ -127,6 +139,19 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
       <h2>Konto <span className="ref">§ 2a</span></h2>
       <div className="stempel">Nur mit Server</div>
       <p>Registrierung und Anmeldung brauchen den Server des Präsenzregisters. In dieser Vorschau läuft keiner. Sobald ihr das Docker-Image startet, kann man sich hier mit E-Mail und Passwort registrieren und einen Passkey hinterlegen.</p>
+    </section>
+  );
+
+  if (passwortToken) return (
+    <section className="blatt schmal">
+      <h2>Neues Passwort festlegen</h2>
+      {meldung && <p className={`meldung ${meldung.art}`}>{meldung.text}</p>}
+      <form className="kontoform" onSubmit={passwortSetzen}>
+        <label>Neues Passwort <span className="hinweis">(mindestens 10 Zeichen)</span><input required minLength={10} type="password" autoComplete="new-password" value={neuesPasswort} onChange={(e) => setNeuesPasswort(e.target.value)} /></label>
+        <button className="knopf" disabled={beschaeftigt}>Passwort speichern</button>
+        <p className="hinweis">Danach bist du auf allen anderen Geräten abgemeldet.</p>
+      </form>
+      <button className="textknopf" onClick={zustand === 'angemeldet' ? () => { setMeldung(null); onTokenErledigt?.(); } : neuerLink}>{zustand === 'angemeldet' ? 'Abbrechen' : 'Neuen Link anfordern'}</button>
     </section>
   );
 
@@ -196,7 +221,7 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
       </div>
       {meldung && <p className={`meldung ${meldung.art}`}>{meldung.text}</p>}
 
-      {anbieter.github && (
+      {anbieter.github && modus !== 'vergessen' && (
         <>
           <a className="knopf github-knopf" href="/api/konto/github">
             <Icon name="github" groesse="20px" />
@@ -206,7 +231,15 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
         </>
       )}
 
-      {modus === 'anmelden' ? (
+      {modus === 'vergessen' ? (
+        <form className="kontoform" onSubmit={linkAnfordern}>
+          <h3>Passwort vergessen</h3>
+          <p className="hinweis">Wir schicken dir einen Link, über den du ein neues Passwort festlegst.</p>
+          <label>E-Mail<input required type="email" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+          <button className="knopf" disabled={beschaeftigt}>Link anfordern</button>
+          <button type="button" className="textknopf" onClick={() => { setModus('anmelden'); setMeldung(null); }}>Zurück zur Anmeldung</button>
+        </form>
+      ) : modus === 'anmelden' ? (
         <>
           {passkeyMoeglich() && (
             <>
@@ -219,6 +252,9 @@ export default function Konto({ onKonto, anmeldeseite = false }) {
             <label>Passwort<input required type="password" autoComplete="current-password" value={form.passwort} onChange={(e) => setForm({ ...form, passwort: e.target.value })} /></label>
             <button className="knopf" disabled={beschaeftigt}>Anmelden</button>
           </form>
+          {anbieter.passwortVergessen
+            ? <button className="textknopf" onClick={() => { setModus('vergessen'); setMeldung(null); }}>Passwort vergessen?</button>
+            : <p className="hinweis passwort-hilfe">Passwort vergessen? Die Verwaltung kann es zurücksetzen.</p>}
         </>
       ) : (
         <form className="kontoform" onSubmit={registrieren}>
