@@ -246,6 +246,48 @@ export function erstelleLogbuch(datenOrdner, konten, beiAenderung = () => {}) {
     return b;
   }
 
+  // Wertung eines Kalenderjahres (§ 10c–§ 12a) für alle Mitglieder mit Stammdaten, nach Rangfolge sortiert.
+  // Für abgeschlossene Jahre wird der Titel nach § 12c als „Präsenzmeister <Jahr>“ festgeschrieben.
+  // jahre: alle Jahre, in denen irgendein Mitglied gewertet werden kann (für die Jahres-Auswahl)
+  function jahreswertung(daten, alleKonten, j, h, ichId) {
+    const heuteJahr = Number(h.slice(0, 4));
+    const alle = alleKonten.filter((b) => !fehlenStammdaten(b));
+    const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
+    const jahre = new Set([heuteJahr]);
+    const liste = [];
+    for (const b of alle) {
+      const ctx = kontext(b, daten, namen);
+      jahreVon(ctx).forEach((x) => jahre.add(x));
+      if (b.eintritt > `${j}-12-31`) continue; // im gewählten Jahr noch nicht dabei
+      const wochen = kalenderJahr(ctx, j).map((w) => ({ ...w, jahr: j }));
+      const imJahr = statistikAus(ctx, wochen);
+      const perfekt = wochen.filter((w) => w.status === 'perfekt');
+      const wp = perfekt.reduce((n, w) => n + w.wp, 0);
+      const q = j > heuteJahr ? 0 : quote({ wertpunkte: wp, eintritt: b.eintritt, stichtag: j < heuteJahr ? `${j}-12-31` : h }).quote;
+      const beglaubigt = perfekt.filter((w) => w.bestaetigtVon).length;
+      liste.push({
+        id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, ich: b.id === ichId,
+        // Felder für vergebeTitel (§ 12, § 12a)
+        quote: q, beglaubigt, statistik: { klasseA: imJahr.klasseA, wpGesamt: wp },
+        kennzahlen: {
+          perfekt: perfekt.length, klasseA: imJahr.klasseA, wp, quote: q, beglaubigt,
+          // laufende Serie über den Jahreswechsel hinweg; für vergangene Jahre die Serie am Jahresende
+          serie: j === heuteJahr ? statistikAus(ctx).aktuelleSerie : imJahr.aktuelleSerie,
+          besteSerie: imJahr.besteSerie,
+        },
+        wochen: wochen.map((w) => ({
+          kw: w.kw, monat: w.monat, montag: w.tage[0], tage: w.tage, tagesstatus: w.tagesstatus,
+          status: w.status, klasse: w.klasse, wp: w.wp, angekuendigt: ctx.angekuendigt.has(w.tage[0]), beglaubigt: w.bestaetigtVon,
+          tagesbestaetigt: w.tage.map((d) => ctx.tagBestaetigt[d] ?? null),
+        })),
+      });
+    }
+    vergebeTitel(liste, { nurMitPunkten: true, jahr: j < heuteJahr ? j : null });
+    liste.sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt
+      || b.statistik.wpGesamt - a.statistik.wpGesamt || a.name.localeCompare(b.name, 'de'));
+    return { liste, jahre: [...jahre].sort((a, b) => a - b) };
+  }
+
   return {
     async lesen(req) {
       let b;
@@ -403,49 +445,39 @@ export function erstelleLogbuch(datenOrdner, konten, beiAenderung = () => {}) {
     async teilnehmer(req, jahr) {
       const ich = await konten.aktuellerBenutzer(req);
       const h = heute();
-      const heuteJahr = Number(h.slice(0, 4));
-      const j = jahr ?? heuteJahr;
+      const j = jahr ?? Number(h.slice(0, 4));
       const daten = await lade();
       const alleKonten = await konten.alleBenutzer();
-      const alle = alleKonten.filter((b) => !fehlenStammdaten(b));
-      const namen = Object.fromEntries(alle.map((x) => [x.id, x.name]));
-      const jahre = new Set([heuteJahr]);
-      const liste = [];
-      for (const b of alle) {
-        const ctx = kontext(b, daten, namen);
-        jahreVon(ctx).forEach((x) => jahre.add(x));
-        if (b.eintritt > `${j}-12-31`) continue; // im gewählten Jahr noch nicht dabei
-        const wochen = kalenderJahr(ctx, j).map((w) => ({ ...w, jahr: j }));
-        const imJahr = statistikAus(ctx, wochen);
-        const perfekt = wochen.filter((w) => w.status === 'perfekt');
-        const wp = perfekt.reduce((n, w) => n + w.wp, 0);
-        const q = j > heuteJahr ? 0 : quote({ wertpunkte: wp, eintritt: b.eintritt, stichtag: j < heuteJahr ? `${j}-12-31` : h }).quote;
-        const beglaubigt = perfekt.filter((w) => w.bestaetigtVon).length;
-        liste.push({
-          id: kurzId(b.id), name: b.name, geschlecht: b.geschlecht, ich: b.id === ich.id,
-          // Felder für vergebeTitel (§ 12, § 12a)
-          quote: q, beglaubigt, statistik: { klasseA: imJahr.klasseA, wpGesamt: wp },
-          kennzahlen: {
-            perfekt: perfekt.length, klasseA: imJahr.klasseA, wp, quote: q, beglaubigt,
-            // laufende Serie über den Jahreswechsel hinweg; für vergangene Jahre die Serie am Jahresende
-            serie: j === heuteJahr ? statistikAus(ctx).aktuelleSerie : imJahr.aktuelleSerie,
-            besteSerie: imJahr.besteSerie,
-          },
-          wochen: wochen.map((w) => ({
-            kw: w.kw, monat: w.monat, montag: w.tage[0], tage: w.tage, tagesstatus: w.tagesstatus,
-            status: w.status, klasse: w.klasse, wp: w.wp, angekuendigt: ctx.angekuendigt.has(w.tage[0]), beglaubigt: w.bestaetigtVon,
-            tagesbestaetigt: w.tage.map((d) => ctx.tagBestaetigt[d] ?? null),
-          })),
-        });
-      }
-      vergebeTitel(liste, { nurMitPunkten: true });
-      liste.sort((a, b) => b.quote - a.quote || b.statistik.klasseA - a.statistik.klasseA || b.beglaubigt - a.beglaubigt
-        || b.statistik.wpGesamt - a.statistik.wpGesamt || a.name.localeCompare(b.name, 'de'));
+      const { liste, jahre } = jahreswertung(daten, alleKonten, j, h, ich.id);
       return {
-        jahr: j, heute: h, aktuell: montagVon(h), jahre: [...jahre].sort((a, b) => a - b),
+        jahr: j, heute: h, aktuell: montagVon(h), jahre,
         teilnehmer: liste.map(({ quote: _q, beglaubigt: _b, statistik: _s, geschlecht: _g, ...t }) => t),
         unvollstaendig: alleKonten.filter(fehlenStammdaten).map((b) => ({ name: b.name, ich: b.id === ich.id })).sort((x, y) => x.name.localeCompare(y.name, 'de')),
       };
+    },
+
+    // § 12c: Ruhmeshalle – Präsenzmeister und Podest je Kalenderjahr, neuestes Jahr zuerst.
+    // Abgeschlossene Jahre sind festgeschrieben, das laufende Jahr ist vorläufig.
+    async ruhmeshalle(req) {
+      const ich = await konten.aktuellerBenutzer(req);
+      const h = heute();
+      const heuteJahr = Number(h.slice(0, 4));
+      const daten = await lade();
+      const alleKonten = await konten.alleBenutzer();
+      const { jahre } = jahreswertung(daten, alleKonten, heuteJahr, h, ich.id);
+      const ergebnis = [];
+      for (const j of [...jahre].reverse()) {
+        if (j > heuteJahr) continue;
+        const { liste } = jahreswertung(daten, alleKonten, j, h, ich.id);
+        const podest = liste.filter((t) => t.quote > 0).slice(0, 3).map((t, i) => ({
+          platz: i + 1, id: t.id, name: t.name, ich: t.ich, titel: i === 0 ? t.titel : null,
+          quote: t.kennzahlen.quote, perfekt: t.kennzahlen.perfekt, klasseA: t.kennzahlen.klasseA, wp: t.kennzahlen.wp, beglaubigt: t.kennzahlen.beglaubigt,
+        }));
+        ergebnis.push({ jahr: j, abgeschlossen: j < heuteJahr, teilnehmer: liste.length, podest });
+      }
+      // Jahre vor dem ersten gekürten Präsenzmeister (z. B. ab einem frühen Eintritt) bleiben weg
+      while (ergebnis.length > 1 && !ergebnis.at(-1).podest.length) ergebnis.pop();
+      return { heute: h, jahre: ergebnis };
     },
 
     // Profile aller echten Mitglieder für Erfolge und Abzeichen; ich = Kurz-ID des Angemeldeten
