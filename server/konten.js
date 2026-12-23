@@ -5,6 +5,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pruefeRegistrierung, pruefeAnmeldung, b64url } from './webauthn.js';
+import { erstelleMailserver } from './mailserver.js';
 import { BUNDESLAENDER } from '../shared/feiertage.js';
 
 export function erstelleKonten(datenOrdner) {
@@ -126,6 +127,34 @@ export function erstelleKonten(datenOrdner) {
     api: (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, ''),
   };
   const githubAktiv = Boolean(GH.id && GH.geheim);
+  // „Passwort vergessen?“: Link per E-Mail. Braucht den E-Mail-Versand und die Adresse des Registers (Verwaltung
+  // oder ORIGIN) – sie darf nicht aus dem Host-Header kommen, sonst könnte jemand Links auf einen fremden Server verschicken lassen.
+  const mailserver = erstelleMailserver(datenOrdner);
+  const LINK_MINUTEN = 60;
+  const LINKS_JE_STUNDE = 3;
+  const angefordert = new Map(); // Konto-ID -> Zeitpunkte der letzten Links
+  const tokenHash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+  const kontoZumLink = (liste, hash) => liste.find((x) => x.passwortLink?.hash === hash && x.passwortLink.ablauf > Date.now());
+
+  async function sendeLink(adresse) {
+    const b = (await lade()).find((x) => x.email === adresse);
+    if (!b) return;
+    const zuletzt = (angefordert.get(b.id) || []).filter((t) => t > Date.now() - 36e5);
+    if (zuletzt.length >= LINKS_JE_STUNDE) return;
+    angefordert.set(b.id, [...zuletzt, Date.now()]);
+    const token = b64url.enc(crypto.randomBytes(32));
+    await aendere((liste) => {
+      const konto = liste.find((x) => x.id === b.id);
+      if (konto) konto.passwortLink = { hash: tokenHash(token), ablauf: Date.now() + LINK_MINUTEN * 60e3 };
+    });
+    // Das Token steht hinter #, damit es nicht in Server-Protokollen oder Referrern landet
+    await mailserver.sende({
+      an: b.email,
+      betreff: 'Präsenzregister: Passwort zurücksetzen',
+      text: `Hallo ${b.name},\n\nfür dein Konto im Präsenzregister wurde ein neues Passwort angefordert. Über diesen Link legst du es fest:\n\n${mailserver.adresse()}/#passwort=${token}\n\nDer Link gilt ${LINK_MINUTEN} Minuten und nur einmal. Wenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein bisheriges Passwort gilt dann weiter.\n`,
+    });
+  }
+
   const OAUTH_COOKIE = 'pr_github';
   const cookieWert = (req, name) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
   const oauthCookie = (wert, req, maxAge) => {
@@ -194,9 +223,36 @@ export function erstelleKonten(datenOrdner) {
       return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
 
+    // Link anfordern. Die Antwort kommt sofort und ist immer gleich, damit niemand erfährt, welche Adressen
+    // registriert sind – auch nicht über die Dauer oder einen Fehler beim Versand.
+    passwortVergessen(d) {
+      if (!mailserver.aktiv()) throw fehler(404, 'Der E-Mail-Versand ist nicht eingerichtet. Bitte wende dich an die Verwaltung.');
+      sendeLink(String(d.email || '').trim().toLowerCase()).catch((e) => console.error('Passwort-Link nicht verschickt:', e.message));
+      return { daten: { ok: true } };
+    },
+
+    // Neues Passwort über den Link setzen und gleich anmelden. Alle bisherigen Sitzungen enden.
+    async passwortNeu(req, d) {
+      const hash = tokenHash(d.token || '');
+      const ungueltig = () => fehler(400, 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.');
+      if (!kontoZumLink(await lade(), hash)) throw ungueltig();
+      if (String(d.passwort || '').length < 10) throw fehler(400, 'Das Passwort braucht mindestens 10 Zeichen.');
+      const passwort = await hashe(d.passwort);
+      const b = await aendere((liste) => {
+        const konto = kontoZumLink(liste, hash);
+        if (!konto) throw ungueltig();
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
+    },
+
     abmelden: () => ({ cookie: abmeldeCookie, daten: { ok: true } }),
 
-    anbieter: () => ({ daten: { github: githubAktiv } }),
+    anbieter: () => ({ daten: { github: githubAktiv, passwortVergessen: mailserver.aktiv() } }),
 
     // Für andere Module (Logbuch): angemeldeter Benutzer oder Fehler 401
     aktuellerBenutzer: (req) => aktueller(req),
@@ -234,11 +290,25 @@ export function erstelleKonten(datenOrdner) {
         if (!konto) throw fehler(404, 'Konto nicht gefunden.');
         konto.passwort = passwort;
         konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
         return konto;
       });
       fehlversuche.delete(b.email);
       // Eigenes Passwort zurückgesetzt: mit neuer Sitzung angemeldet bleiben
       return { ...(b.id === a.id ? { cookie: sitzungsCookie(b.id, req) } : {}), daten: { passwort: neu } };
+    },
+
+    // Verwaltung: Mailserver ansehen, eintragen, entfernen und mit einer E-Mail an sich selbst testen
+    async mailserverLesen(req) { await admin(req); return { daten: mailserver.zeige() }; },
+    async mailserverSpeichern(req, d) { await admin(req); await mailserver.speichere(d); return { daten: mailserver.zeige() }; },
+    async mailserverEntfernen(req) { await admin(req); await mailserver.entferne(); return { daten: mailserver.zeige() }; },
+    async mailserverTesten(req) {
+      const a = await admin(req);
+      try {
+        await mailserver.sende({ an: a.email, betreff: 'Präsenzregister: Test-E-Mail', text: `Hallo ${a.name},\n\nder E-Mail-Versand aus dem Präsenzregister funktioniert.\n` });
+        // 400 statt 502: manche Reverse Proxys ersetzen 502-Antworten durch eine eigene Fehlerseite
+      } catch (e) { throw fehler(400, `Test-E-Mail nicht verschickt: ${e.message || e.code}`); }
+      return { daten: { ok: true } };
     },
 
     // Schritt 1: zu GitHub weiterleiten. Der state schützt vor untergeschobenen Rückkehr-Aufrufen.
