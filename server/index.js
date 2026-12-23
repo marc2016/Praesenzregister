@@ -90,6 +90,7 @@ const kontoRouten = {
   'POST /api/konto/passwort-neu': (req, d) => konten.passwortNeu(req, d),
   'GET /api/konto': (req) => konten.ich(req),
   'GET /api/konto/anbieter': () => konten.anbieter(),
+  'PUT /api/konto/passwort': (req, d) => konten.passwortAendern(req, d),
   'PUT /api/konto/stammdaten': (req, d) => konten.stammdatenAendern(req, d),
   'POST /api/konto/passkey/optionen-registrieren': (req) => konten.passkeyOptionenRegistrieren(req),
   'POST /api/konto/passkey/registrieren': (req, d) => konten.passkeyRegistrieren(req, d),

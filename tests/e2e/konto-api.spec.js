@@ -186,3 +186,34 @@ test.describe('Passkey-API', () => {
     expect(r2.status()).toBe(400);
   });
 });
+
+test.describe('Passwort ändern', () => {
+  const aendern = (r, alt, neu) => r.put('/api/konto/passwort', { data: { alt, neu } });
+
+  test('neues gilt, altes und andere Sitzungen nicht mehr', async ({ request, playwright, baseURL }) => {
+    expect((await aendern(request, 'x', 'ganz-neues-passwort')).status()).toBe(401);
+    const d = stammdaten();
+    await request.post('/api/konto/registrieren', { data: d });
+    const anderes = await playwright.request.newContext({ baseURL });
+    expect((await anderes.post('/api/konto/anmelden', { data: d })).status()).toBe(200);
+
+    const falsch = await aendern(request, 'falsch-geraten', 'ganz-neues-passwort');
+    expect([falsch.status(), (await falsch.json()).fehler]).toEqual([400, 'Das bisherige Passwort ist falsch.']);
+    expect((await aendern(request, d.passwort, 'zu-kurz')).status()).toBe(400);
+    expect((await anderes.get('/api/konto')).status()).toBe(200);
+
+    expect((await aendern(request, d.passwort, 'ganz-neues-passwort')).status()).toBe(200);
+    expect((await request.get('/api/konto')).status()).toBe(200);
+    expect((await anderes.get('/api/konto')).status()).toBe(401);
+    expect((await anderes.post('/api/konto/anmelden', { data: d })).status()).toBe(401);
+    expect((await anderes.post('/api/konto/anmelden', { data: { ...d, passwort: 'ganz-neues-passwort' } })).status()).toBe(200);
+    await anderes.dispose();
+  });
+
+  test('nach fünf falschen Eingaben gesperrt', async ({ request }) => {
+    const d = stammdaten();
+    await request.post('/api/konto/registrieren', { data: d });
+    for (let i = 0; i < 5; i++) expect((await aendern(request, 'falsch-geraten', 'ganz-neues-passwort')).status()).toBe(400);
+    expect((await aendern(request, d.passwort, 'ganz-neues-passwort')).status()).toBe(429);
+  });
+});

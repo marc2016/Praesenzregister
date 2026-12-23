@@ -62,7 +62,7 @@ function PasswortZuruecksetzen({ konto }) {
       {fehler && <p className="meldung fehler">{fehler}</p>}
       {passwort ? (
         <>
-          <p className="hinweis">Neues Passwort für {konto.name}. Es wird nur jetzt angezeigt, bitte gib es selbst weiter.</p>
+          <p className="hinweis">Neues Passwort für {konto.name}. Es wird nur jetzt angezeigt, bitte gib es selbst weiter. Unter „Konto“ kann {konto.name} es danach ändern.</p>
           <div className="verwaltung-passwort-zeile">
             <code>{passwort}</code>
             {navigator.clipboard && <button className="knopf zweit" onClick={kopieren}>{kopiert ? 'Kopiert' : 'Kopieren'}</button>}

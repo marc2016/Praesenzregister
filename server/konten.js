@@ -56,6 +56,15 @@ export function erstelleKonten(datenOrdner) {
     return crypto.timingSafeEqual(ist, Buffer.from(hash, 'hex'));
   }
 
+  // Bremse gegen Durchprobieren: nach fünf Fehlversuchen je Konto zehn Minuten Pause
+  function pruefeSperre(email) {
+    const sperre = fehlversuche.get(email);
+    if (sperre && sperre.anzahl >= 5 && sperre.bis > Date.now()) throw fehler(429, 'Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.');
+  }
+  function zaehleFehlversuch(email) {
+    fehlversuche.set(email, { anzahl: (fehlversuche.get(email)?.anzahl || 0) + 1, bis: Date.now() + 10 * 60e3 });
+  }
+
   const signiere = (wert) => crypto.createHmac('sha256', GEHEIM).update(wert).digest('base64url');
   function sitzungsCookie(benutzerId, req) {
     const ablauf = Date.now() + SITZUNG_TAGE * 864e5;
@@ -212,14 +221,12 @@ export function erstelleKonten(datenOrdner) {
 
     async anmelden(req, d) {
       const email = String(d.email || '').trim().toLowerCase();
-      const sperre = fehlversuche.get(email);
-      if (sperre && sperre.anzahl >= 5 && sperre.bis > Date.now()) throw fehler(429, 'Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.');
+      pruefeSperre(email);
       const b = (await lade()).find((x) => x.email === email);
       // Konten ohne Passwort (nur GitHub/Passkey) verhalten sich wie eine unbekannte E-Mail
       const ok = b?.passwort ? await vergleiche(String(d.passwort || ''), b.passwort) : (await hashe('blind'), false);
       if (!ok) {
-        const f = fehlversuche.get(email) || { anzahl: 0, bis: 0 };
-        fehlversuche.set(email, { anzahl: f.anzahl + 1, bis: Date.now() + 10 * 60e3 });
+        zaehleFehlversuch(email);
         throw fehler(401, 'E-Mail oder Passwort ist falsch.');
       }
       fehlversuche.delete(email);
@@ -381,6 +388,32 @@ export function erstelleKonten(datenOrdner) {
         liste[i] = { ...liste[i], ...stamm, email: b.email };
         return liste[i];
       })) };
+    },
+
+    // Eigenes Passwort ändern. Konten ohne Passwort (GitHub, Passkey) legen hier eines fest.
+    // Alle anderen Sitzungen enden, diese bekommt ein neues Cookie.
+    async passwortAendern(req, d) {
+      const ich = await aktueller(req);
+      if (ich.passwort) {
+        pruefeSperre(ich.email);
+        if (!(await vergleiche(String(d.alt || ''), ich.passwort))) {
+          zaehleFehlversuch(ich.email);
+          throw fehler(400, 'Das bisherige Passwort ist falsch.');
+        }
+      }
+      if (String(d.neu || '').length < 10) throw fehler(400, 'Das Passwort braucht mindestens 10 Zeichen.');
+      const passwort = await hashe(d.neu);
+      const b = await aendere((liste) => {
+        const konto = liste.find((x) => x.id === ich.id);
+        // Inzwischen zurückgesetzt oder geändert: das geprüfte Passwort gilt nicht mehr
+        if (!konto || konto.passwort !== ich.passwort) throw fehler(409, 'Das Passwort wurde gerade geändert. Bitte neu anmelden.');
+        konto.passwort = passwort;
+        konto.sitzungenAb = Date.now();
+        delete konto.passwortLink;
+        return konto;
+      });
+      fehlversuche.delete(b.email);
+      return { cookie: sitzungsCookie(b.id, req), daten: oeffentlich(b) };
     },
 
     async passkeyOptionenRegistrieren(req) {

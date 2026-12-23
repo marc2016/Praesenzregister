@@ -43,6 +43,28 @@ export function Stammdatenfelder({ werte, setze }) {
   );
 }
 
+// Eigenes Passwort ändern oder, bei Konten ohne Passwort, eines festlegen
+function PasswortAendern({ konto, ausfuehren, beschaeftigt }) {
+  const [offen, setOffen] = useState(false);
+  const [werte, setWerte] = useState({ alt: '', neu: '' });
+  const schliessen = () => { setOffen(false); setWerte({ alt: '', neu: '' }); };
+  const titel = konto.hatPasswort ? 'Passwort ändern' : 'Passwort festlegen';
+  const speichern = (e) => {
+    e.preventDefault();
+    ausfuehren(async () => { const k = await api('/api/konto/passwort', werte, 'PUT'); schliessen(); return k; }, 'Passwort gespeichert. Auf allen anderen Geräten bist du abgemeldet.');
+  };
+  if (!offen) return <button className="knopf zweit" onClick={() => setOffen(true)}>{titel}</button>;
+  return (
+    <form className="kontoform" onSubmit={speichern} aria-label={titel}>
+      <input hidden type="text" autoComplete="username" value={konto.email} readOnly />
+      {konto.hatPasswort && <label>Bisheriges Passwort<input required type="password" autoComplete="current-password" value={werte.alt} onChange={(e) => setWerte({ ...werte, alt: e.target.value })} /></label>}
+      <label>Neues Passwort <span className="hinweis">(mindestens 10 Zeichen)</span><input required minLength={10} type="password" autoComplete="new-password" value={werte.neu} onChange={(e) => setWerte({ ...werte, neu: e.target.value })} /></label>
+      <button className="knopf" disabled={beschaeftigt}>Passwort speichern</button>
+      <button type="button" className="textknopf" onClick={schliessen}>Abbrechen</button>
+    </form>
+  );
+}
+
 // onKonto: meldet der App jede An- und Abmeldung (Konto oder null)
 // passwortToken: aus dem Link „Passwort zurücksetzen“; onTokenErledigt, sobald er benutzt oder verworfen ist
 export default function Konto({ onKonto, anmeldeseite = false, passwortToken = null, onTokenErledigt }) {
@@ -188,6 +210,9 @@ export default function Konto({ onKonto, anmeldeseite = false, passwortToken = n
             : <a className="knopf zweit github-knopf" href="/api/konto/github">Mit GitHub verknüpfen</a>}
         </>
       )}
+
+      <h3>Passwort</h3>
+      <PasswortAendern key={konto.id} konto={konto} ausfuehren={ausfuehren} beschaeftigt={beschaeftigt} />
 
       <h3>Passkeys</h3>
       <p className="hinweis">Mit einem Passkey meldest du dich per Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel an – ganz ohne Passwort.</p>
